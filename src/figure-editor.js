@@ -77,6 +77,7 @@ const STRINGS = {
     settingsTitle: 'إعدادات الرسم', autoLabels: 'تسمية النقاط الجديدة تلقائياً (A، B، C…)', snap: 'الالتصاق (الشبكة، النقاط، المنتصفات، التقاطعات، الخطوط والدوائر)', midpointOf: 'منتصف', onSegment: 'على الخط', onCircle: 'على الدائرة', intersection: 'نقطة تقاطع', blockCentre: 'مركز الجسم', detach: 'فك الارتباط', gridStep: 'خطوة الشبكة', showGrid: 'إظهار الشبكة في الصورة', axes: 'محورا الإحداثيات',
     xFrom: 'x من', yFrom: 'y من', to: 'إلى', tickStep: 'المسافة بين الأرقام', apply: 'تطبيق', cancel: 'إلغاء', add: 'إضافة',
     functionTitle: 'رسم دالة', functionHint: 'مثال: x^2 - 4x + 3 أو sin(x) أو 2/x أو |x|', functionError: 'لم أفهم الدالة. تحقق من كتابتها.',
+    dashPart: 'تقطيع جزء', clearDashes: 'إزالة التقطيع', dashHint1: 'اضغط على بداية الجزء المتقطع على الخط المحدد.', dashHint2: 'اضغط على نهاية الجزء المتقطع.',
     multiSelect: 'تحديد عدة أشكال', multiHint: 'اضغط على الأشكال لتحديدها، أو اسحب مستطيلاً حولها.', selectedCount: 'المحدد: {n}', selectAll: 'تحديد الكل', done: 'تم',
     wire: 'سلك', force: 'قوة', part: 'عناصر', partsTitle: 'العناصر', groupCircuit: 'الدوائر الكهربائية', groupMechanics: 'الميكانيك', flip: 'قلب الاتجاه', flipSide: 'إلى الجهة الأخرى',
     wireHint1: 'اضغط على بداية السلك.', wireHint2: 'اضغط على نهاية السلك.', forceHint1: 'اضغط على نقطة تأثير القوة (مركز الجسم معلّم بـ +).', forceHint2: 'اضغط على رأس السهم.',
@@ -98,6 +99,7 @@ const STRINGS = {
     settingsTitle: 'Figure settings', autoLabels: 'Name new points automatically (A, B, C…)', snap: 'Snapping (grid, points, midpoints, crossings, lines and circles)', midpointOf: 'Midpoint of', onSegment: 'On the line', onCircle: 'On the circle', intersection: 'Crossing point', blockCentre: 'Centre of the block', detach: 'Detach', gridStep: 'Grid step', showGrid: 'Show the grid in the picture', axes: 'Coordinate axes',
     xFrom: 'x from', yFrom: 'y from', to: 'to', tickStep: 'Numbers every', apply: 'Apply', cancel: 'Cancel', add: 'Add',
     functionTitle: 'Graph a function', functionHint: 'For example: x^2 - 4x + 3, sin(x), 2/x or |x|', functionError: 'That function could not be read. Check how it is written.',
+    dashPart: 'Dash a part', clearDashes: 'Remove dashes', dashHint1: 'Tap where the dashed part starts on the selected line.', dashHint2: 'Tap where the dashed part ends.',
     multiSelect: 'Select several', multiHint: 'Tap shapes to select them, or drag a box around them.', selectedCount: '{n} selected', selectAll: 'Select all', done: 'Done',
     wire: 'Wire', force: 'Force', part: 'Part', partsTitle: 'Parts', groupCircuit: 'Circuits', groupMechanics: 'Mechanics', flip: 'Reverse', flipSide: 'Other side',
     wireHint1: 'Tap where the wire starts.', wireHint2: 'Tap where the wire ends.', forceHint1: 'Tap where the force acts (a block\'s centre is marked +).', forceHint2: 'Tap the arrow tip.',
@@ -425,6 +427,40 @@ function linearOf(segment, map) {
   return { p: a, d, tMin, tMax };
 }
 
+// Dashed parts of a line: [from, to] pairs along it (0 = its first point,
+// 1 = its second), so they follow the line when its points move.
+function dashRanges(segment) {
+  if (!Array.isArray(segment.dashes)) return [];
+  return segment.dashes
+    .filter((range) => Array.isArray(range) && Number.isFinite(range[0]) && Number.isFinite(range[1]))
+    .map(([a, b]) => [Math.min(a, b), Math.max(a, b)]);
+}
+function mergeRanges(ranges) {
+  const sorted = ranges.map(([a, b]) => [Math.min(a, b), Math.max(a, b)]).sort((x, y) => x[0] - y[0]);
+  const merged = [];
+  for (const range of sorted) {
+    const last = merged.at(-1);
+    if (last && range[0] <= last[1] + 1e-9) last[1] = Math.max(last[1], range[1]);
+    else merged.push([...range]);
+  }
+  return merged.map(([a, b]) => [Math.round(a * 1e4) / 1e4, Math.round(b * 1e4) / 1e4]);
+}
+// The drawn stretch [t0, t1] of a line, cut into solid and dashed pieces.
+function linePieces(t0, t1, ranges) {
+  const pieces = [];
+  let at = t0;
+  for (const [a, b] of ranges) {
+    const from = Math.max(a, t0);
+    const to = Math.min(b, t1);
+    if (to <= from) continue;
+    if (from > at) pieces.push([at, from, false]);
+    pieces.push([from, to, true]);
+    at = to;
+  }
+  if (at < t1) pieces.push([at, t1, false]);
+  return pieces;
+}
+
 function circleOf(circle, map) {
   const center = pointOf(map, circle.center);
   const r = circleRadius(circle, map);
@@ -536,7 +572,7 @@ const FILLS = { none: 'none', light: 'rgba(0,0,0,0.08)', dark: 'rgba(0,0,0,0.2)'
 
 // M: { toPx(x, y) -> [px, py], s: px per unit, rect: visible/exported area in units }
 function drawFigure(figure, M, options = {}) {
-  const { editor = false, selectedId = null, selectedIds = [], marquee = null, showCentres = false, pending = [], clipId = 'fc', labelRects = null, textScale = 1 } = options;
+  const { editor = false, selectedId = null, selectedIds = [], marquee = null, showCentres = false, pending = [], clipId = 'fc', labelRects = null, textScale = 1, dashNodes = [] } = options;
   // Label size in px: as given on screen; on paper every label is the paper's text size.
   const fit = (size) => (textScale === 1 ? size : 18 * textScale);
   const T = (value) => value * textScale; // gaps around text grow with it
@@ -709,7 +745,16 @@ function drawFigure(figure, M, options = {}) {
     const ends = segmentEnds(item, map, M.rect);
     if (!ends) continue;
     const a = P(ends[0]); const b = P(ends[1]);
-    parts.push(line(a, b, stroke(item.dashed)));
+    const ranges = item.dashed ? [] : dashRanges(item);
+    const linear = ranges.length ? linearOf(item, map) : null;
+    if (!linear) parts.push(line(a, b, stroke(item.dashed)));
+    else {
+      // Solid with dashed parts.
+      const length2 = linear.d.x ** 2 + linear.d.y ** 2;
+      const tOf = (q) => ((q.x - linear.p.x) * linear.d.x + (q.y - linear.p.y) * linear.d.y) / length2;
+      const at = (t) => P({ x: linear.p.x + linear.d.x * t, y: linear.p.y + linear.d.y * t });
+      for (const [from, to, dashed] of linePieces(tOf(ends[0]), tOf(ends[1]), ranges)) parts.push(line(at(from), at(to), stroke(dashed)));
+    }
     if (item.kind === 'vector') parts.push(arrowHead(P(pointOf(map, item.b)), P(pointOf(map, item.a))));
     const pa = P(pointOf(map, item.a)); const pb = P(pointOf(map, item.b));
     const mid = [(pa[0] + pb[0]) / 2, (pa[1] + pb[1]) / 2];
@@ -894,6 +939,12 @@ function drawFigure(figure, M, options = {}) {
   if (editor && pending.length > 1) {
     const corners = pending.map((id) => pointOf(map, id)).filter(Boolean).map(P);
     parts.push(`<path d="M${corners.map((c) => `${round(c[0])} ${round(c[1])}`).join('L')}" stroke="#2f9e6e" stroke-width="1.5" stroke-dasharray="4 4" fill="none"/>`);
+  }
+
+  // The first end tapped while dashing part of a line.
+  for (const node of editor ? dashNodes : []) {
+    const [nx, ny] = P(node);
+    parts.push(`<circle cx="${round(nx)}" cy="${round(ny)}" r="7" fill="#fff" stroke="#2f9e6e" stroke-width="2.5"/>`);
   }
 
   // Selection highlight: the selected shape, or every one picked in multi-select.
@@ -1114,6 +1165,8 @@ export function openFigureEditor(figure, { language = 'ar', onChange = () => {},
   const picked = new Set();
   let marquee = null;
   let selectedId = null;
+  // Dashing part of the selected line: { segmentId, first: { t, x, y } | null }.
+  let dashMode = null;
   let liveEditing = false;
   const camera = { cx: 0, cy: 0, s: 40 };
 
@@ -1269,7 +1322,7 @@ export function openFigureEditor(figure, { language = 'ar', onChange = () => {},
     svg.setAttribute('viewBox', `0 0 ${M.W} ${M.H}`);
     // Shapes removed by undo or by deleting what they hang on drop out of the selection.
     for (const id of picked) if (!byId(id)) picked.delete(id);
-    svg.innerHTML = drawFigure(fig, M, { editor: true, selectedId, selectedIds: [...picked], marquee, showCentres: tool === 'force', pending, clipId: 'fc-editor' });
+    svg.innerHTML = drawFigure(fig, M, { editor: true, selectedId, selectedIds: [...picked], marquee, showCentres: tool === 'force', pending, clipId: 'fc-editor', dashNodes: dashMode?.first ? [dashMode.first] : [] });
     multiButton.classList.toggle('is-active', multi);
     multiButton.setAttribute('aria-pressed', String(multi));
     undoButton.disabled = !history.length;
@@ -1283,10 +1336,12 @@ export function openFigureEditor(figure, { language = 'ar', onChange = () => {},
       circle: ['circleHint1', 'circleHint2'], angle: ['angleHint1', 'angleHint2', 'angleHint3'], text: ['textHint'], function: ['moveHint'],
       wire: ['wireHint1', 'wireHint2'], force: ['forceHint1', 'forceHint2'], part: ['partHint1', 'partHint2'],
     }[tool];
+    if (dashMode) { hint.textContent = dashMode.first ? S.dashHint2 : S.dashHint1; return; }
     hint.textContent = multi ? S.multiHint : S[keys[Math.min(pending.length, keys.length - 1)]];
   };
 
   const setMulti = (on) => {
+    dashMode = null;
     multi = on;
     picked.clear();
     marquee = null;
@@ -1295,6 +1350,7 @@ export function openFigureEditor(figure, { language = 'ar', onChange = () => {},
     renderProps();
   };
   const setTool = (name) => {
+    dashMode = null;
     if (name === 'function') { addFunction(); return; }
     if (name !== 'move') { multi = false; picked.clear(); }
     tool = name;
@@ -1601,7 +1657,37 @@ export function openFigureEditor(figure, { language = 'ar', onChange = () => {},
 
   const segmentBetween = (a, b) => fig.objects.find((item) => item.type === 'segment' && ((item.a === a && item.b === b) || (item.a === b && item.b === a)));
 
+  // A tap while dashing: the spot on the selected line (an existing point on
+  // it, a grid point on it, or the closest spot), then the dashed part.
+  const dashTap = (px, py) => {
+    const item = byId(dashMode.segmentId);
+    const M = mapper();
+    const linear = item && linearOf(item, objectMap(fig));
+    if (!linear) { dashMode = null; render(); renderProps(); return; }
+    const length2 = linear.d.x ** 2 + linear.d.y ** 2;
+    const tOf = (q) => ((q.x - linear.p.x) * linear.d.x + (q.y - linear.p.y) * linear.d.y) / length2;
+    const onLine = (q) => Math.hypot(linear.p.x + linear.d.x * tOf(q) - q.x, linear.p.y + linear.d.y * tOf(q) - q.y) < 1e-6;
+    let spot = null;
+    const snapped = snapAt(px, py);
+    const snappedPoint = snapped.pointId ? byId(snapped.pointId) : null;
+    if (snappedPoint && onLine(snappedPoint)) spot = { x: snappedPoint.x, y: snappedPoint.y, t: tOf(snappedPoint) };
+    else {
+      const projected = projectOnto(item, fromPx(px, py), M);
+      if (projected) spot = { x: projected.x, y: projected.y, t: projected.on.t };
+    }
+    if (!spot) return;
+    // Taps far from the line are ignored.
+    const [sx, sy] = M.toPx(spot.x, spot.y);
+    if (Math.hypot(sx - px, sy - py) > 44) return;
+    if (!dashMode.first) { dashMode.first = spot; render(); return; }
+    const from = dashMode.first.t;
+    dashMode = null;
+    if (Math.abs(spot.t - from) < 1e-4) { render(); renderProps(); return; }
+    commit(() => { const target = byId(item.id); target.dashes = mergeRanges([...dashRanges(target), [from, spot.t]]); });
+  };
+
   const tap = async (px, py) => {
+    if (dashMode) { dashTap(px, py); return; }
     if (tool === 'move' && multi) {
       const hit = hitTest(px, py);
       if (hit) { if (picked.has(hit.id)) picked.delete(hit.id); else picked.add(hit.id); }
@@ -1832,6 +1918,7 @@ export function openFigureEditor(figure, { language = 'ar', onChange = () => {},
       return;
     }
     const item = selectedId ? byId(selectedId) : null;
+    if (dashMode && dashMode.segmentId !== item?.id) dashMode = null;
     props.hidden = !item;
     if (!item) return;
     const fills = [['none', S.fillNone], ['light', S.fillLight], ['dark', S.fillDark]];
@@ -1855,6 +1942,20 @@ export function openFigureEditor(figure, { language = 'ar', onChange = () => {},
         field(S.dashed, checkControl(item.dashed, (v) => { byId(item.id).dashed = v; })),
         field(S.label, mathControl(item, item.label, (v) => { byId(item.id).label = v; })),
       );
+      // Dash only a part of the line: tap its two ends on the line.
+      if (!item.dashed) {
+        const dashing = dashMode?.segmentId === item.id;
+        const dashButton = el('button', `figure-prop-button figure-prop-text-button${dashing ? ' is-active' : ''}`, dashing ? S.cancel : S.dashPart);
+        dashButton.type = 'button';
+        dashButton.addEventListener('click', () => { dashMode = dashing ? null : { segmentId: item.id, first: null }; render(); renderProps(); });
+        props.append(dashButton);
+        if (dashRanges(item).length && !dashing) {
+          const clear = el('button', 'figure-prop-button figure-prop-text-button', S.clearDashes);
+          clear.type = 'button';
+          clear.addEventListener('click', () => commit(() => { delete byId(item.id).dashes; }));
+          props.append(clear);
+        }
+      }
     } else if (item.type === 'part') {
       const names = PART_NAMES[language === 'en' ? 'en' : 'ar'];
       props.append(

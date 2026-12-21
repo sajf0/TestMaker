@@ -739,3 +739,6 @@ body.has-snackbar .fab { transform: translateY(-64px); }
 .update-notes { max-height: 38vh; overflow: auto; padding: 10px 12px; color: var(--ink); background: var(--surface-2, #f3f6f3); border-radius: 10px; font-size: 14px; line-height: 1.6; white-space: pre-wrap; }
 .update-progress { width: 100%; height: 6px; accent-color: var(--primary); }
 .update-status { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.6; }
+/* Word buttons in the shape bar (the paper font is only for symbols). */
+.figure-prop-button.figure-prop-text-button { padding: 0 14px; font-family: inherit; font-size: 14px; font-style: normal; font-weight: 600; }
+.figure-prop-button.figure-prop-text-button.is-active { color: #fff; background: var(--primary); border-color: var(--primary); }
