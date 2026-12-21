@@ -15,3 +15,7 @@ keystore.properties
 # Phone screenshots shared while working on the app
 Screenshot_*.jpg
 Screenshot_*.png
+
+# Times New Roman is Microsoft's font and can't be shared publicly.
+# Copy the four files into src/assets/fonts/ before building (see README).
+src/assets/fonts/times-new-roman-*.ttf

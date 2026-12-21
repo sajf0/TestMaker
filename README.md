@@ -75,6 +75,8 @@ Data (tests and figures) is stored on the phone in the WebView's
 
 Requirements: Node.js 20+, Android Studio (or the Android SDK) and JDK 21.
 
+Add the Times New Roman font files first (see [Fonts](#fonts)).
+
 ```bash
 npm install
 npm run dev          # the app in a browser at http://localhost:5173
@@ -133,6 +135,15 @@ with the same key. They are never committed (see `.gitignore`).
 
 ## Fonts
 
-The paper uses Times New Roman (embedded from `src/assets/fonts/`) for text,
-and TeX Gyre Termes Math (via MathJax) for formulas. Check the licence terms of
-any font files before distributing the app.
+The paper uses Times New Roman for text and TeX Gyre Termes Math (via MathJax)
+for formulas.
+
+Times New Roman is Microsoft's font, so it is **not included in this
+repository**. Before building, copy these four files into `src/assets/fonts/`:
+
+```
+times-new-roman-regular.ttf
+times-new-roman-bold.ttf
+times-new-roman-italic.ttf
+times-new-roman-bold-italic.ttf
+```
