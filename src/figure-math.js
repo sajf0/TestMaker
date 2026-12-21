@@ -10,8 +10,9 @@ export function loadFigureMath() {
     loading = Promise.all([
       import('./math-engine.js').then(async (module) => { await module.loadMath(); return module; }),
       // Text in labels (numbers, units, Arabic) is measured, so its font must be ready.
-      document.fonts?.load?.("18px 'Times New Roman App'").catch(() => {}),
-      document.fonts?.load?.("italic 18px 'Times New Roman App'").catch(() => {}),
+      document.fonts?.load?.("18px 'Paper Serif'", 'x').catch(() => {}),
+      document.fonts?.load?.("italic 18px 'Paper Serif'", 'x').catch(() => {}),
+      document.fonts?.load?.("18px 'Paper Serif'", 'ب').catch(() => {}),
     ]).then(([module]) => { engine = module; }).catch((error) => { loading = null; throw error; });
   }
   return loading;

@@ -21,7 +21,8 @@ a print-ready A4 PDF.
 
 ### Math typesetting
 - All math is set with MathJax 4 in **TeX Gyre Termes**, the Times math
-  font that LaTeX's `newtx` uses, so formulas match the Times New Roman text.
+  font that LaTeX's `newtx` uses, so formulas match the Termes text
+  (Amiri for Arabic).
 - Formulas are drawn as SVG shapes: they print the same on every phone and
   need no embedded math fonts.
 - The same font is used on the paper, in figure labels, in the editor, on the
@@ -74,8 +75,6 @@ Data (tests and figures) is stored on the phone in the WebView's
 ## Getting started
 
 Requirements: Node.js 20+, Android Studio (or the Android SDK) and JDK 21.
-
-Add the Times New Roman font files first (see [Fonts](#fonts)).
 
 ```bash
 npm install
@@ -135,15 +134,14 @@ with the same key. They are never committed (see `.gitignore`).
 
 ## Fonts
 
-The paper uses Times New Roman for text and TeX Gyre Termes Math (via MathJax)
-for formulas.
+Everything on the paper, in the editor and in figures uses one font name,
+**Paper Serif**, made of two free fonts:
 
-Times New Roman is Microsoft's font, so it is **not included in this
-repository**. Before building, copy these four files into `src/assets/fonts/`:
+| Letters | Font | Licence |
+| --- | --- | --- |
+| Latin (English, numbers) | [TeX Gyre Termes](https://www.gust.org.pl/projects/e-foundry/tex-gyre) — the Times of LaTeX's `newtx` | GUST Font License |
+| Arabic | [Amiri](https://www.amirifont.org/) | SIL Open Font License 1.1 |
 
-```
-times-new-roman-regular.ttf
-times-new-roman-bold.ttf
-times-new-roman-italic.ttf
-times-new-roman-bold-italic.ttf
-```
+Formulas use TeX Gyre Termes Math (via MathJax), so text and math match.
+All font files are in `src/assets/fonts/` with their licences in
+`src/assets/fonts/LICENSES/`; they may be shipped inside the app.

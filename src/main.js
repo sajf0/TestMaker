@@ -1019,10 +1019,10 @@ function renderMathMarkup(source, display, largeInlineMath = false, mathOutput =
   }).replace(/\s*\n\s*/g, ' '); // Keep SVG path data on one line.
   if (mathOutput === 'html') {
     // Mark only literal number glyphs. This lets the PDF stylesheet use the
-    // embedded Times New Roman face without changing KaTeX's symbols/SVGs.
+    // embedded paper font without changing KaTeX's symbols/SVGs.
     markup = markup.replace(
       /<span class="mord([^\"]*)">([0-9.,]+)<\/span>/g,
-      '<span class="mord$1 pdf-number" style="font-family:\'Times New Roman App\',\'Times New Roman\',serif !important;font-style:normal">$2</span>',
+      '<span class="mord$1 pdf-number" style="font-family:\'Paper Serif\',serif !important;font-style:normal">$2</span>',
     );
   }
   if (!display) return markup;
@@ -1188,8 +1188,8 @@ function applyMathFieldFontOverrides(field) {
   const style = document.createElement('style');
   style.dataset.testmakerMathFonts = '';
   style.textContent = `
-    .ML__mathit { font-family: "Times New Roman App", "Times New Roman", serif !important; }
-    .ML__cmr { font-family: "Times New Roman App", "Times New Roman", serif !important; }
+    .ML__mathit { font-family: "Paper Serif", serif !important; }
+    .ML__cmr { font-family: "Paper Serif", serif !important; }
   `;
   root.append(style);
 }
@@ -3898,6 +3898,9 @@ function insertEquationIntoQuestion(displayMode) {
 }
 
 const embeddedFontCache = new Map();
+// Arabic letters (and the joiners between them) come from Amiri.
+const ARABIC_UNICODE_RANGE = 'U+0600-06FF, U+0750-077F, U+0870-08FF, U+200C-200D, U+FB50-FDFF, U+FE70-FEFF';
+
 function getEmbeddedFont(filename, mimeType) {
   if (!embeddedFontCache.has(filename)) {
     const pending = loadEmbeddedFont(filename, mimeType);
@@ -3987,18 +3990,17 @@ function getKatexPdfCss() {
 
 async function makePaperHtml(title, questions, selectedLanguage, header = {}, footerPieces = [], repeatCount = 1, lineSpacing = 1, questionSeparator = 'none', marksStyle = 'full', paperNote = '', answerOptions = {}, fontSize = DEFAULT_FONT_SIZE) {
   await loadMath().catch((error) => console.warn('Math engine failed, using KaTeX', error));
-  const [timesRegular, timesBold, timesItalic, timesBoldItalic] = await Promise.all([
-    getEmbeddedFont('times-new-roman-regular.ttf', 'font/ttf'),
-    getEmbeddedFont('times-new-roman-bold.ttf', 'font/ttf'),
-    getEmbeddedFont('times-new-roman-italic.ttf', 'font/ttf'),
-    getEmbeddedFont('times-new-roman-bold-italic.ttf', 'font/ttf'),
-  ]);
-  const paperFonts = `
-    @font-face { font-family: "Times New Roman"; src: url(${timesRegular}) format("truetype"); font-weight: 400; font-style: normal; }
-    @font-face { font-family: "Times New Roman"; src: url(${timesBold}) format("truetype"); font-weight: 700; font-style: normal; }
-    @font-face { font-family: "Times New Roman"; src: url(${timesItalic}) format("truetype"); font-weight: 400; font-style: italic; }
-    @font-face { font-family: "Times New Roman"; src: url(${timesBoldItalic}) format("truetype"); font-weight: 700; font-style: italic; }
-  `;
+  // The paper font (Termes for Latin, Amiri for Arabic), carried inside the page.
+  const PAPER_FONT_FILES = [
+    ['texgyretermes-regular.otf', 400, 'normal'], ['texgyretermes-bold.otf', 700, 'normal'],
+    ['texgyretermes-italic.otf', 400, 'italic'], ['texgyretermes-bolditalic.otf', 700, 'italic'],
+    ['amiri-regular.ttf', 400, 'normal', true], ['amiri-bold.ttf', 700, 'normal', true],
+    ['amiri-italic.ttf', 400, 'italic', true], ['amiri-bolditalic.ttf', 700, 'italic', true],
+  ];
+  const fontData = await Promise.all(PAPER_FONT_FILES.map(([file]) => getEmbeddedFont(file, file.endsWith('.otf') ? 'font/otf' : 'font/ttf')));
+  const paperFonts = PAPER_FONT_FILES.map(([file, weight, style, arabic], index) =>
+    `@font-face { font-family: "Paper Serif"; src: url(${fontData[index]}) format("${file.endsWith('.otf') ? 'opentype' : 'truetype'}"); font-weight: ${weight}; font-style: ${style};${arabic ? ` unicode-range: ${ARABIC_UNICODE_RANGE};` : ''} }`).join('\n');
+
   const headerValues = {
     left: String(header.left || '').trim(),
     center: String(header.center || '').trim(),
@@ -4042,7 +4044,7 @@ async function makePaperHtml(title, questions, selectedLanguage, header = {}, fo
     /* Extra room beside inline math, on top of the space there. */
     .math-gap { display: inline-block; width: .25em; }
     .paper-math--error { font-family: monospace; font-size: .85em; color: #8a2b20; }` : getKatexPdfCss()}
-    body { display: flex; min-height: 282mm; flex-direction: column; margin: 0; padding-inline: 3mm; color: #20231f; font-family: "Times New Roman", Times, serif; font-size: 14pt; line-height: 1.7; direction: ltr; }
+    body { display: flex; min-height: 282mm; flex-direction: column; margin: 0; padding-inline: 3mm; color: #20231f; font-family: "Paper Serif", serif; font-size: 14pt; line-height: 1.7; direction: ltr; }
     .paper-copy { display: flex; min-height: 282mm; flex-direction: column; }
     /* A4 is 210mm wide; minus 2 x 10mm page margin and 2 x 3mm body padding = 184mm. */
     .paper-stack { display: flex; width: 184mm; height: 282mm; flex-direction: column; overflow: hidden; }
@@ -4052,11 +4054,11 @@ async function makePaperHtml(title, questions, selectedLanguage, header = {}, fo
     .paper-stack .paper-footer { margin-top: 3mm; }
     .paper-content { min-width: 0; flex: 1 0 auto; }
     .katex { direction: ltr; unicode-bidi: isolate; font-size: 1em !important; text-indent: 0; }
-    /* Keep letters and numbers in Times New Roman while KaTeX continues to
+    /* Keep letters and numbers in the paper font while KaTeX continues to
        provide Computer Modern for operators, relations, radicals, and SVGs. */
-    .katex .mathnormal, .katex .mathit { font-family: "Times New Roman", Times, serif !important; font-style: italic; }
-    body .katex .mathrm, body .katex span.pdf-number { font-family: "Times New Roman", Times, serif !important; font-style: normal; }
-    body .katex .sqrt .mord[style*="padding-left"] { font-family: "Times New Roman", Times, serif !important; }
+    .katex .mathnormal, .katex .mathit { font-family: "Paper Serif", serif !important; font-style: italic; }
+    body .katex .mathrm, body .katex span.pdf-number { font-family: "Paper Serif", serif !important; font-style: normal; }
+    body .katex .sqrt .mord[style*="padding-left"] { font-family: "Paper Serif", serif !important; }
     .katex-display { margin: 0; }
     .paper-header { display: grid; width: 100%; min-width: 0; max-width: 100%; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: end; margin: 0 0 8mm; font-size: 14pt; }
     .paper-header > div { display: flex; min-width: 0; flex-direction: column; justify-content: flex-end; overflow-wrap: anywhere; }

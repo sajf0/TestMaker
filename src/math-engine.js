@@ -1,7 +1,7 @@
 // The app's math typesetting: MathJax 4 with the TeX Gyre Termes math font
 // (the Times font family that LaTeX's newtx uses), drawn as SVG shapes.
 // Letters, digits, symbols, radicals and big brackets all come from one Times
-// design, so formulas match the Times New Roman text around them, and the
+// design, so formulas match the Termes text around them, and the
 // shapes print the same in the PDF on every phone (no fonts to embed).
 // The engine is loaded once (loadMath) and then converts synchronously.
 import { mathjax } from '@mathjax/src/js/mathjax.js';
@@ -30,7 +30,7 @@ mathjax.asyncLoad = (name) => {
   return load ? load() : Promise.reject(new Error(`No math font file ${name}`));
 };
 
-export const MATH_TEXT_FONT = "'Times New Roman App', 'Times New Roman', Times, serif";
+export const MATH_TEXT_FONT = "'Paper Serif', serif";
 
 // What MathLive writes that plain LaTeX does not know.
 const MACROS = {
@@ -60,7 +60,7 @@ function makeDocuments() {
     fontData: MathJaxTermesFont,
     // Every glyph drawn in place: each formula stands alone (copy, print, PNG).
     fontCache: 'none',
-    // \text{…} (words, units, Arabic) is set in the paper's Times New Roman.
+    // \text{…} (words, units, Arabic) is set in the paper font (Termes / Amiri).
     mtextInheritFont: true,
     mtextFont: MATH_TEXT_FONT,
     merrorInheritFont: true,

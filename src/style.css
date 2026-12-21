@@ -7,14 +7,20 @@
 @import "@fontsource/ibm-plex-sans-arabic/latin-500.css";
 @import "@fontsource/ibm-plex-sans-arabic/latin-600.css";
 @import "@fontsource/ibm-plex-sans-arabic/latin-700.css";
-@font-face { font-family: "Times New Roman App"; src: url("./assets/fonts/times-new-roman-regular.ttf") format("truetype"); font-weight: 400; font-style: normal; }
-@font-face { font-family: "Times New Roman App"; src: url("./assets/fonts/times-new-roman-bold.ttf") format("truetype"); font-weight: 700; font-style: normal; }
-@font-face { font-family: "Times New Roman App"; src: url("./assets/fonts/times-new-roman-italic.ttf") format("truetype"); font-weight: 400; font-style: italic; }
-@font-face { font-family: "Times New Roman App"; src: url("./assets/fonts/times-new-roman-bold-italic.ttf") format("truetype"); font-weight: 700; font-style: italic; }
+/* The paper font: Latin letters from TeX Gyre Termes (the Times of LaTeX's newtx),
+   Arabic letters from Amiri. Both are free fonts that can ship with the app. */
+@font-face { font-family: "Paper Serif"; src: url("./assets/fonts/texgyretermes-regular.otf") format("opentype"); font-weight: 400; font-style: normal; }
+@font-face { font-family: "Paper Serif"; src: url("./assets/fonts/texgyretermes-bold.otf") format("opentype"); font-weight: 700; font-style: normal; }
+@font-face { font-family: "Paper Serif"; src: url("./assets/fonts/texgyretermes-italic.otf") format("opentype"); font-weight: 400; font-style: italic; }
+@font-face { font-family: "Paper Serif"; src: url("./assets/fonts/texgyretermes-bolditalic.otf") format("opentype"); font-weight: 700; font-style: italic; }
+@font-face { font-family: "Paper Serif"; src: url("./assets/fonts/amiri-regular.ttf") format("truetype"); font-weight: 400; font-style: normal; unicode-range: U+0600-06FF, U+0750-077F, U+0870-08FF, U+200C-200D, U+FB50-FDFF, U+FE70-FEFF; }
+@font-face { font-family: "Paper Serif"; src: url("./assets/fonts/amiri-bold.ttf") format("truetype"); font-weight: 700; font-style: normal; unicode-range: U+0600-06FF, U+0750-077F, U+0870-08FF, U+200C-200D, U+FB50-FDFF, U+FE70-FEFF; }
+@font-face { font-family: "Paper Serif"; src: url("./assets/fonts/amiri-italic.ttf") format("truetype"); font-weight: 400; font-style: italic; unicode-range: U+0600-06FF, U+0750-077F, U+0870-08FF, U+200C-200D, U+FB50-FDFF, U+FE70-FEFF; }
+@font-face { font-family: "Paper Serif"; src: url("./assets/fonts/amiri-bolditalic.ttf") format("truetype"); font-weight: 700; font-style: italic; unicode-range: U+0600-06FF, U+0750-077F, U+0870-08FF, U+200C-200D, U+FB50-FDFF, U+FE70-FEFF; }
 @font-face { font-family: "Latin Modern Math"; src: url("./assets/fonts/latin-modern-math.otf") format("opentype"); font-weight: 400; font-style: normal; }
 
 /* ---------- Question editor content (looks like the printed paper) ---------- */
-.question-editor { min-height: 175px; padding: 12px 13px; color: var(--ink); background: #fcfcfb; border: 1px solid #e3e4de; border-radius: 10px; outline: none; resize: vertical; overflow: auto; font-family: "Times New Roman App", "Times New Roman", serif; font-size: 14px; font-weight: 400; line-height: 1.7; white-space: pre-wrap; overflow-wrap: anywhere; }
+.question-editor { min-height: 175px; padding: 12px 13px; color: var(--ink); background: #fcfcfb; border: 1px solid #e3e4de; border-radius: 10px; outline: none; resize: vertical; overflow: auto; font-family: "Paper Serif", serif; font-size: 14px; font-weight: 400; line-height: 1.7; white-space: pre-wrap; overflow-wrap: anywhere; }
 .question-editor:focus { border-color: #78a48e; box-shadow: 0 0 0 3px #397c621a; }
 .question-editor math-field.question-math { display: inline-block; width: auto; max-width: 100%; min-height: 0; margin-inline: .08em; padding: 0; border: 0; border-radius: 4px; vertical-align: middle; font-size: 1em; }
 .question-math-display { display: block; margin: 12px 0; text-align: center; }
@@ -26,7 +32,7 @@
 .question-equation-delete { display: inline-flex; width: 23px; height: 23px; align-items: center; justify-content: center; margin-inline: 3px; padding: 0; color: #9b5148; background: #fff4f1; border: 1px solid #ead1cc; border-radius: 50%; cursor: pointer; font: 600 17px/1 system-ui, sans-serif; vertical-align: middle; touch-action: manipulation; }
 .question-equation-delete:hover, .question-equation-delete:focus-visible { color: #762d26; background: #fce7e2; outline: 2px solid #d8a39b; outline-offset: 1px; }
 /* KaTeX places every radicand inside this padded wrapper; set its font too so
-   simple numerals inherit Times New Roman in every radical form. */
+   simple numerals inherit the paper font in every radical form. */
 math { font-family: "Latin Modern Math", serif; }
 .katex { direction: ltr; unicode-bidi: isolate; }
 .katex-display-row { position: relative; display: flex; width: 100%; min-height: 1em; align-items: center; justify-content: center; margin: 0; direction: ltr; }
@@ -77,7 +83,7 @@ html[dir="rtl"] .paper-logo-row > * { direction: rtl; }
 .question-menu-actions button { padding: 9px 10px; color: var(--ink); background: transparent; border: 0; border-radius: 6px; cursor: pointer; font-size: 12px; text-align: start; }
 .question-menu-actions button:hover:not(:disabled) { color: var(--green-dark); background: #f0f6f1; }
 .question-menu-actions button:disabled { color: #adb1aa; cursor: default; }
-.question-card-body { min-width: 0; color: var(--ink); font: 400 16px/1.5 "Times New Roman App", "Times New Roman", serif; }
+.question-card-body { min-width: 0; color: var(--ink); font: 400 16px/1.5 "Paper Serif", serif; }
 .question-main-line { display: flex; min-width: 0; align-items: baseline; gap: .4em; }
 .question-prefix { flex: none; font-size: 1.05em; font-weight: 700; }
 .rich-question-editor { min-width: 0; min-height: 29px; flex: 1; outline: none; white-space: pre-wrap; overflow-wrap: break-word; word-break: normal; text-align: start; }
@@ -322,15 +328,15 @@ body.figure-editor-open { overflow: hidden; }
 .figure-prop-input { width: 92px; height: 34px; padding: 0 8px; color: var(--ink); background: #fcfcfb; border: 1px solid #dce3dc; border-radius: 8px; font: inherit; font-size: 14px; }
 .figure-prop-select { height: 34px; padding: 0 6px; color: var(--ink); background: #fcfcfb; border: 1px solid #dce3dc; border-radius: 8px; font: inherit; font-size: 13px; }
 .figure-prop-check { width: 18px; height: 18px; accent-color: var(--green); }
-.figure-prop-button { height: 34px; padding: 0 10px; color: var(--ink); background: #f3f6f3; border: 1px solid #dce3dc; border-radius: 8px; cursor: pointer; font-family: "Times New Roman", serif; font-size: 15px; font-style: italic; }
+.figure-prop-button { height: 34px; padding: 0 10px; color: var(--ink); background: #f3f6f3; border: 1px solid #dce3dc; border-radius: 8px; cursor: pointer; font-family: "Paper Serif", serif; font-size: 15px; font-style: italic; }
 .figure-prop-delete { height: 34px; margin-inline-start: auto; padding: 0 12px; color: #9b3f36; background: #fff5f3; border: 1px solid #f0d6d1; border-radius: 8px; cursor: pointer; font: inherit; font-size: 13px; font-weight: 700; }
 .figure-tools { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 4px; padding: 6px; background: #fff; border-top: 1px solid var(--line); }
 .figure-tool { display: flex; min-width: 0; flex-direction: column; align-items: center; gap: 2px; padding: 6px 2px; color: #4d5a52; background: none; border: 0; border-radius: 10px; cursor: pointer; font: inherit; }
-.figure-tool-icon { font-family: "Times New Roman", serif; font-size: 21px; line-height: 1.1; }
+.figure-tool-icon { font-family: "Paper Serif", serif; font-size: 21px; line-height: 1.1; }
 .figure-tool-label { max-width: 100%; overflow: hidden; font-size: 10.5px; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
 .figure-tool.is-active { color: #fff; background: var(--green); }
 .figure-dialog { z-index: 90; }
-.figure-dialog-input { width: 100%; height: 44px; padding: 0 12px; color: var(--ink); background: #fcfcfb; border: 1px solid #dce3dc; border-radius: 10px; font-family: "Times New Roman", serif; font-size: 18px; }
+.figure-dialog-input { width: 100%; height: 44px; padding: 0 12px; color: var(--ink); background: #fcfcfb; border: 1px solid #dce3dc; border-radius: 10px; font-family: "Paper Serif", serif; font-size: 18px; }
 .figure-dialog-hint { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.6; }
 .figure-dialog-error { margin: 0; color: #a2402f; font-size: 12px; }
 .figure-dialog-error:empty { display: none; }

@@ -236,6 +236,6 @@ export function partSvg(kind, a, b, { s = 40, ink = '#111', flip = false, fill =
 export function partPreviewSvg(kind, ink = 'currentColor') {
   const tall = kind === 'block';
   const { svg, letter } = partSvg(kind, tall ? [8, 27] : [3, 16], tall ? [36, 27] : [41, 16], { s: 26, ink, strokeWidth: 1.6, fill: 'none' });
-  const text = letter ? `<text x="${letter.at[0]}" y="${letter.at[1]}" font-family="'Times New Roman', serif" font-size="${letter.size}" text-anchor="middle" dominant-baseline="central" fill="${ink}">${letter.text}</text>` : '';
+  const text = letter ? `<text x="${letter.at[0]}" y="${letter.at[1]}" font-family="'Paper Serif', serif" font-size="${letter.size}" text-anchor="middle" dominant-baseline="central" fill="${ink}">${letter.text}</text>` : '';
   return `<svg viewBox="0 0 44 32" width="44" height="32" aria-hidden="true">${svg}${text}</svg>`;
 }

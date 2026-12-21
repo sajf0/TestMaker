@@ -1,8 +1,9 @@
 import { icon } from './icons.js';
 import { loadFigureMath, mathLabelBox } from './figure-math.js';
 import { PART_GROUPS, PART_KINDS, PART_NAMES, partSvg, partPreviewSvg, partFlips, partLabelInside, blockCorners } from './physics-parts.js';
-import timesRegularUrl from './assets/fonts/times-new-roman-regular.ttf?url';
-import timesItalicUrl from './assets/fonts/times-new-roman-italic.ttf?url';
+import termesRegularUrl from './assets/fonts/texgyretermes-regular.otf?url';
+import termesItalicUrl from './assets/fonts/texgyretermes-italic.otf?url';
+import amiriRegularUrl from './assets/fonts/amiri-regular.ttf?url';
 // Figure editor: clean geometry figures and function graphs.
 // Figures are saved as shapes (small JSON) and turned into a PNG only when
 // they are inserted into a test or exported.
@@ -20,8 +21,8 @@ const MM_PER_UNIT = 8; // one grid unit on the paper
 // The test's font size (10-16pt) decides the label size; 14pt unless told otherwise.
 const PAPER_TEXT_PT = 14;
 const labelScaleFor = (textPt = PAPER_TEXT_PT) => ((textPt * 25.4 / 72) / (MM_PER_UNIT / EXPORT_PX_PER_UNIT)) / 18;
-// The app's own Times New Roman: Android has no Times New Roman of its own.
-const FONT = "'Times New Roman App', 'Times New Roman', 'Liberation Serif', 'Noto Serif', serif";
+// The paper font (Termes for Latin, Amiri for Arabic), shipped with the app.
+const FONT = "'Paper Serif', serif";
 const AUTO_LABELS_KEY = 'testmaker-figure-auto-labels';
 
 // Whether new points get the next letter (A, B, C…). Off unless the teacher turns it on.
@@ -35,21 +36,22 @@ function setAutoLabels(on) {
 // A picture made from an SVG cannot use the app's fonts, so the PNG export
 // carries the font files inside the SVG.
 let embeddedFontCss = null;
-function readAsDataUrl(url) {
+function readAsDataUrl(url, type) {
   return fetch(url)
     .then((response) => { if (!response.ok) throw new Error(`Font ${response.status}`); return response.blob(); })
     .then((blob) => new Promise((resolve, reject) => {
       const reader = new FileReader();
       reader.onload = () => resolve(reader.result);
       reader.onerror = () => reject(reader.error);
-      reader.readAsDataURL(new Blob([blob], { type: 'font/ttf' }));
+      reader.readAsDataURL(new Blob([blob], { type }));
     }));
 }
 function figureFontCss() {
   if (!embeddedFontCss) {
-    embeddedFontCss = Promise.all([readAsDataUrl(timesRegularUrl), readAsDataUrl(timesItalicUrl)])
-      .then(([regular, italic]) => `@font-face{font-family:'Times New Roman App';src:url(${regular}) format('truetype');font-weight:400;font-style:normal}`
-        + `@font-face{font-family:'Times New Roman App';src:url(${italic}) format('truetype');font-weight:400;font-style:italic}`)
+    embeddedFontCss = Promise.all([readAsDataUrl(termesRegularUrl, 'font/otf'), readAsDataUrl(termesItalicUrl, 'font/otf'), readAsDataUrl(amiriRegularUrl, 'font/ttf')])
+      .then(([regular, italic, arabic]) => `@font-face{font-family:'Paper Serif';src:url(${regular}) format('opentype');font-weight:400;font-style:normal}`
+        + `@font-face{font-family:'Paper Serif';src:url(${italic}) format('opentype');font-weight:400;font-style:italic}`
+        + `@font-face{font-family:'Paper Serif';src:url(${arabic}) format('truetype');font-weight:400;unicode-range:U+0600-06FF, U+0750-077F, U+0870-08FF, U+200C-200D, U+FB50-FDFF, U+FE70-FEFF}`)
       .catch((error) => { embeddedFontCss = null; throw error; });
   }
   return embeddedFontCss;
