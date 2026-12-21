@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#f7f7f3" />
+    <meta name="color-scheme" content="light" />
+    <link rel="icon" href="/app-logo.svg" type="image/svg+xml" />
+    <title>Test Maker</title>
+  </head>
+  <body>
+    <div class="app-shell">
+      <main>
+        <section id="home-screen" class="home-screen">
+          <header class="app-bar app-bar--home">
+            <img class="app-bar-logo" src="/app-logo.svg" alt="" width="36" height="36" />
+            <h1 class="app-bar-title" data-i18n="appName">صانع الاختبارات</h1>
+            <button class="pill-button" id="language-toggle" type="button" aria-label="Switch to English"><span data-icon="language" data-icon-size="18"></span><span class="language-button-label">English</span></button>
+          </header>
+
+          <div id="tests-panel" class="home-panel" role="tabpanel">
+            <div class="home-heading">
+              <h2 data-i18n="homeTitle">اختباراتك</h2>
+              <span id="tests-count" class="home-count"></span>
+            </div>
+            <label class="search-field" id="tests-search-field" hidden>
+              <span data-icon="search" data-icon-size="20"></span>
+              <input id="tests-search" type="search" autocomplete="off" data-i18n-placeholder="searchTests" placeholder="ابحث في الاختبارات" />
+            </label>
+            <div id="test-list" class="item-list"></div>
+            <p id="no-search-results" class="no-results" data-i18n="noResults" hidden>لا توجد نتائج.</p>
+            <div id="empty-tests" class="empty-state">
+              <img class="empty-state-art" src="/empty-tests.svg" alt="" width="160" height="120" />
+              <h3 data-i18n="emptyTestsTitle">ابدأ اختبارك الأول</h3>
+              <p data-i18n="emptyTests">أنشئ اختباراً، أضف الأسئلة والمعادلات، ثم احفظه كملف PDF جاهز للطباعة.</p>
+            </div>
+          </div>
+
+          <div id="figures-panel" class="home-panel" role="tabpanel" hidden>
+            <div class="home-heading">
+              <h2 id="figures-heading" data-i18n="figuresTitle">رسوماتك</h2>
+              <span id="figures-count" class="home-count"></span>
+            </div>
+            <div id="figure-list" class="figure-list"></div>
+            <div id="empty-figures" class="empty-state">
+              <img class="empty-state-art" src="/empty-figures.svg" alt="" width="160" height="120" />
+              <h3 id="empty-figures-title" data-i18n="emptyFiguresTitle">ارسم شكلاً هندسياً</h3>
+              <p id="empty-figures-text" data-i18n="emptyFigures">ارسم مثلثات ودوائر ورسوماً بيانية بدقة، ثم أدرجها في أي سؤال.</p>
+            </div>
+          </div>
+
+          <button id="make-test" class="fab" type="button"><span data-icon="plus"></span><span data-i18n="makeTest">اختبار جديد</span></button>
+          <button id="make-figure" class="fab" type="button" hidden><span data-icon="plus"></span><span id="make-figure-label" data-i18n="makeFigure">رسم جديد</span></button>
+
+          <nav class="bottom-nav" role="tablist">
+            <button class="bottom-nav-item is-active" type="button" role="tab" aria-selected="true" data-home-tab="tests">
+              <span class="bottom-nav-indicator"><span data-icon="test"></span></span><span data-i18n="tabTests">الاختبارات</span>
+            </button>
+            <button class="bottom-nav-item" type="button" role="tab" aria-selected="false" data-home-tab="figures">
+              <span class="bottom-nav-indicator"><span data-icon="figures"></span></span><span data-i18n="tabFigures">رسوماتي</span>
+            </button>
+            <button class="bottom-nav-item" type="button" role="tab" aria-selected="false" data-home-tab="physics">
+              <span class="bottom-nav-indicator"><span data-icon="physics"></span></span><span data-i18n="tabPhysics">الفيزياء</span>
+            </button>
+          </nav>
+        </section>
+
+        <section id="editor-screen" class="editor-screen" hidden>
+          <header class="app-bar app-bar--editor">
+            <button id="back-to-tests" class="icon-button" type="button" data-i18n-aria="backToTests" aria-label="العودة إلى الاختبارات"><span data-icon="back"></span></button>
+            <div class="app-bar-heading">
+              <h1 class="app-bar-title-wrap"><input id="paper-title" class="app-bar-title app-bar-title-input" type="text" maxlength="80" autocomplete="off" enterkeyhint="done" data-i18n-aria="testTitle" aria-label="عنوان الاختبار" /></h1>
+              <span class="save-status" id="save-status" role="status" aria-live="polite"><span data-icon="check" data-icon-size="14"></span><span id="save-status-text" data-i18n="savedDraft">تم الحفظ</span></span>
+            </div>
+            <button id="open-test-settings" class="icon-button" type="button" aria-controls="test-settings" aria-expanded="false" data-i18n-aria="testSettings" aria-label="إعدادات الاختبار"><span data-icon="settings"></span></button>
+          </header>
+          <div id="test-settings-backdrop" class="test-settings-backdrop" hidden></div>
+          <aside id="test-settings" class="test-settings" aria-labelledby="test-settings-heading">
+            <div class="test-settings-head">
+              <h2 id="test-settings-heading" data-i18n="testSettings">إعدادات الاختبار</h2>
+              <button id="close-test-settings" class="icon-button" type="button" data-i18n-aria="closeSettings" aria-label="إغلاق"><span data-icon="close"></span></button>
+            </div>
+            <div class="test-settings-body">
+              <section class="settings-group" aria-labelledby="general-settings-heading">
+              <h3 id="general-settings-heading" class="settings-group-title" data-i18n="generalSettings">عام</h3>
+              <label class="field test-language-field" for="test-language">
+                <span data-i18n="testLanguage">Test language</span>
+                <select id="test-language">
+                  <option value="ar" data-i18n="languageArabic">العربية</option>
+                  <option value="en" data-i18n="languageEnglish">English</option>
+                </select>
+              </label>
+              <label class="field paper-line-spacing-field" for="paper-line-spacing">
+                <span data-i18n="lineSpacing">Line spacing</span>
+                <select id="paper-line-spacing">
+                  <option value="1">1</option>
+                  <option value="1.15">1.15</option>
+                  <option value="1.25">1.25</option>
+                  <option value="1.5">1.5</option>
+                  <option value="1.75">1.75</option>
+                  <option value="2">2</option>
+                </select>
+              </label>
+              <label class="field paper-font-size-field" for="paper-font-size">
+                <span data-i18n="fontSize">Font size</span>
+                <select id="paper-font-size">
+                  <option value="10">10pt</option>
+                  <option value="11">11pt</option>
+                  <option value="12">12pt</option>
+                  <option value="13">13pt</option>
+                  <option value="14">14pt</option>
+                  <option value="15">15pt</option>
+                  <option value="16">16pt</option>
+                </select>
+              </label>
+              <label class="field question-separator-field" for="question-separator">
+                <span data-i18n="questionSeparator">خطوط بين الأسئلة</span>
+                <select id="question-separator">
+                  <option value="none" data-i18n="separatorNone">بدون</option>
+                  <option value="solid" data-i18n="separatorSolid">خط متصل</option>
+                  <option value="dashed" data-i18n="separatorDashed">خط متقطع</option>
+                </select>
+              </label>
+              <label class="field marks-style-field" for="marks-style">
+                <span data-i18n="marksStyle">صيغة الدرجة</span>
+                <select id="marks-style">
+                  <option value="full" data-i18n="marksStyleFull">الكلمة كاملة (3 درجات)</option>
+                  <option value="short" data-i18n="marksStyleShort">مختصرة (3 د)</option>
+                </select>
+              </label>
+              </section>
+
+              <section class="paper-details-section settings-group" aria-labelledby="paper-header-heading">
+                <h3 class="settings-group-title" id="paper-header-heading" data-i18n="paperHeader">ترويسة الورقة</h3>
+                <div id="paper-header-fields" class="paper-header-fields">
+                  <label class="field"><span data-i18n="headerLeft">اليسار</span><textarea rows="2" data-header-slot="left"></textarea></label>
+                  <label class="field"><span data-i18n="headerCenter">الوسط</span><textarea rows="2" data-header-slot="center"></textarea></label>
+                  <label class="field"><span data-i18n="headerRight">اليمين</span><textarea rows="2" data-header-slot="right"></textarea></label>
+                </div>
+                <div class="paper-logo-settings">
+                  <div id="paper-logos-list" class="paper-logos-list"></div>
+                  <button id="add-paper-logo" class="add-footer-piece-button" type="button"><span data-icon="plus" data-icon-size="18"></span><span data-i18n="addLogo">أضف شعاراً آخر</span></button>
+                </div>
+                <label class="field paper-note-field" for="paper-note">
+                  <span data-i18n="paperNote">ملاحظة أسفل الترويسة</span>
+                  <textarea id="paper-note" rows="2" maxlength="300" placeholder="ملاحظة: أجب عن خمسة أسئلة فقط"></textarea>
+                </label>
+              </section>
+
+              <section class="paper-details-section settings-group paper-footer-settings" aria-labelledby="paper-footer-heading">
+                <h3 class="settings-group-title" id="paper-footer-heading" data-i18n="paperFooter">تذييل / توقيعات المعلمين</h3>
+                <div id="footer-pieces-list" class="footer-pieces-list"></div>
+                <button id="add-footer-piece" class="add-footer-piece-button" type="button"><span data-icon="plus" data-icon-size="18"></span><span data-i18n="addFooterPiece">أضف جزءاً للتذييل</span></button>
+              </section>
+
+              <section class="paper-details-section settings-group print-settings" aria-labelledby="print-settings-heading">
+                <h3 class="settings-group-title" id="print-settings-heading" data-i18n="printSettings">الطباعة</h3>
+                <label class="pdf-compact-control" for="answer-space">
+                  <span data-i18n="answerSpace">الإجابة داخل ورقة الأسئلة</span>
+                  <input id="answer-space" class="switch" type="checkbox" role="switch" />
+                </label>
+                <p class="print-settings-hint" data-i18n="answerSpaceHint">سؤالان كحد أقصى في كل صفحة مع أسطر للإجابة. لا يمكن استخدامه مع تكرار الاختبار في الصفحة.</p>
+                <label class="pdf-compact-control" for="answer-subquestions">
+                  <span data-i18n="answerSubquestions">معاملة الفروع كأسئلة مستقلة</span>
+                  <input id="answer-subquestions" class="switch" type="checkbox" role="switch" />
+                </label>
+                <p class="print-settings-hint" data-i18n="answerSubquestionsHint">يُطبع كل فرع كسؤال مستقل (س 1: A-، س 1: B-)، ولا يُكتب نص قبل الفروع.</p>
+                <label class="pdf-compact-control" for="pdf-compact-mode">
+                  <span data-i18n="compactPrint">تكرار الاختبار في الصفحة</span>
+                  <input id="pdf-compact-mode" class="switch" type="checkbox" role="switch" />
+                </label>
+                <label class="pdf-repeat-control" for="pdf-repeat-count">
+                  <span data-i18n="pdfRepeatCount">عدد النسخ في الصفحة</span>
+                  <input id="pdf-repeat-count" type="number" min="1" max="12" step="1" value="1" inputmode="numeric" disabled />
+                </label>
+              </section>
+            </div>
+          </aside>
+
+          <section class="question-section" aria-labelledby="questions-heading">
+            <div class="section-heading">
+              <h2 id="questions-heading" data-i18n="questions">الأسئلة</h2>
+              <span id="questions-count" class="home-count"></span>
+            </div>
+            <div id="question-list" class="question-list"></div>
+            <button id="add-question" class="add-question-button" type="button"><span data-icon="plus"></span><span data-i18n="addQuestion">أضف سؤالاً</span></button>
+          </section>
+
+          <div class="export-bar">
+            <button class="button button--tonal" id="preview-pdf" type="button"><span data-icon="preview" data-icon-size="20"></span><span data-i18n="previewPdf">معاينة</span></button>
+            <button class="button button--filled" id="export-pdf" type="button"><span data-icon="savePdf" data-icon-size="20"></span><span data-i18n="savePdf">حفظ PDF</span></button>
+          </div>
+          <p id="export-status" class="visually-hidden" role="status" aria-live="polite"></p>
+        </section>
+      </main>
+    </div>
+    <div id="snackbar-host" class="snackbar-host" aria-live="polite"></div>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

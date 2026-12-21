@@ -1,0 +1,10 @@
+{
+  "appId": "com.sajad.testmaker",
+  "appName": "Test Maker",
+  "webDir": "dist",
+  "plugins": {
+    "SystemBars": {
+      "style": "LIGHT"
+    }
+  }
+}
