@@ -5,3 +5,13 @@ android/local.properties
 android/captures/
 *.iml
 .idea/
+
+# Signing keys and their passwords never go into the repository
+# (the release key lives in ~/.android-keys/testmaker/).
+*.jks
+*.keystore
+keystore.properties
+
+# Phone screenshots shared while working on the app
+Screenshot_*.jpg
+Screenshot_*.png
