@@ -4,7 +4,7 @@ import {
   FileText, Shapes, Languages, Search, X, ListOrdered, ImagePlus, Table2, Bold, Italic, Underline, Baseline, Sigma,
   SquareSigma, ArrowUp, ArrowDown, Undo2, Redo2, Scan, Check, CircleAlert, MousePointer2, Dot, Slash, Triangle,
   Circle, Type, ChartSpline, Download, Settings2, LoaderCircle, Award, Pencil, CornerDownLeft, ZoomIn, ZoomOut,
-  Atom, Cable, MoveUpRight, CircuitBoard, SquareDashedMousePointer,
+  Atom, Cable, MoveUpRight, CircuitBoard, SquareDashedMousePointer, RefreshCw,
 } from 'lucide';
 
 // Not in Lucide: an angle (two arms and an arc).
@@ -19,6 +19,7 @@ const ICONS = {
   circle: Circle, text: Type, graph: ChartSpline, download: Download, gear: Settings2, spinner: LoaderCircle,
   marks: Award, rename: Pencil, enter: CornerDownLeft, angle: Angle, zoomIn: ZoomIn, zoomOut: ZoomOut,
   physics: Atom, wire: Cable, force: MoveUpRight, part: CircuitBoard, multiSelect: SquareDashedMousePointer,
+  update: RefreshCw,
   // Plain directions, never mirrored (used by the label arrows).
   left: ArrowLeft, right: ArrowRight,
 };

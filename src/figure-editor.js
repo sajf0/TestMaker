@@ -1,4 +1,5 @@
 import { icon } from './icons.js';
+import { addKashida } from './arabic-text.js';
 import { loadFigureMath, mathLabelBox } from './figure-math.js';
 import { PART_GROUPS, PART_KINDS, PART_NAMES, partSvg, partPreviewSvg, partFlips, partLabelInside, blockCorners } from './physics-parts.js';
 import termesRegularUrl from './assets/fonts/texgyretermes-regular.otf?url';
@@ -16,10 +17,10 @@ const LABEL_DIRECTIONS = {
   n: [0, -1], ne: [1, -1], e: [1, 0], se: [1, 1], s: [0, 1], sw: [-1, 1], w: [-1, 0], nw: [-1, -1],
 };
 const MM_PER_UNIT = 8; // one grid unit on the paper
-// The test paper's text is 14pt. In a saved figure, labels are drawn at exactly
+// The test paper's text is 12pt by default. In a saved figure, labels are drawn at exactly
 // that size: 14pt in mm, over the mm one picture pixel takes on the paper.
-// The test's font size (10-16pt) decides the label size; 14pt unless told otherwise.
-const PAPER_TEXT_PT = 14;
+// The test's font size (10-16pt) decides the label size; 12pt unless told otherwise.
+const PAPER_TEXT_PT = 12;
 const labelScaleFor = (textPt = PAPER_TEXT_PT) => ((textPt * 25.4 / 72) / (MM_PER_UNIT / EXPORT_PX_PER_UNIT)) / 18;
 // The paper font (Termes for Latin, Amiri for Arabic), shipped with the app.
 const FONT = "'Paper Serif', serif";
@@ -595,7 +596,7 @@ function drawFigure(figure, M, options = {}) {
       const top = baseline === 'hanging' ? y : baseline === 'alphabetic' ? y - size : y - size / 2;
       labelRects.push({ left, top, right: left + w, bottom: top + size * 1.1 });
     }
-    return `<text x="${round(x)}" y="${round(y)}" direction="${rtl ? 'rtl' : 'ltr'}" font-family="${escapeXml(FONT)}" font-size="${size}"${italic ? ' font-style="italic"' : ''} text-anchor="${side}" dominant-baseline="${baseline}" fill="${color}">${content}</text>`;
+    return `<text x="${round(x)}" y="${round(y)}" direction="${rtl ? 'rtl' : 'ltr'}" font-family="${escapeXml(FONT)}" font-size="${size}"${italic ? ' font-style="italic"' : ''} text-anchor="${side}" dominant-baseline="${baseline}" fill="${color}">${addKashida(content)}</text>`;
   };
   const arrowHead = (tip, from, size = 11) => {
     const dx = tip[0] - from[0]; const dy = tip[1] - from[1];

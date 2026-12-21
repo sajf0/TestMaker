@@ -1,3 +1,5 @@
+import { initUpdater, checkForUpdates } from './updater.js';
+import { addKashida, removeKashida, normalizeKashida } from './arabic-text.js';
 import katex from 'katex';
 // The math engine (MathJax with the Times math font) is large: it loads the
 // first time a paper is made, not when the app starts.
@@ -232,7 +234,9 @@ const STORAGE_KEY = 'testmaker-tests-v1';
 const DEFAULT_LIST_MARKER_LANGUAGE = 'en';
 // The paper's text and math size, in points (figure labels follow it too).
 const FONT_SIZES = [10, 11, 12, 13, 14, 15, 16];
-const DEFAULT_FONT_SIZE = 14;
+const DEFAULT_FONT_SIZE = 12;
+// Tests made before the font size setting were printed at 14pt; they stay so.
+const LEGACY_FONT_SIZE = 14;
 // `$` typed as plain text is stored as `\$` so it is not mistaken for math.
 const MATH_PATTERN = /(?<!\\)\$\$([\s\S]+?)\$\$|(?<!\\)\$((?:[^\n$\\]|\\.)+?)\$/g;
 const unescapeDollars = (text) => String(text || '').replace(/\\\$/g, '$');
@@ -298,7 +302,7 @@ const translations = {
   en: {
     toolkit: 'TEACHER TOOLKIT', appName: 'Test Maker', myTests: 'MY TESTS', homeTitle: 'Tests',
     homeDescription: 'The tests you create are saved here.', generalSettings: 'General', searchTests: 'Search tests', noResults: 'No matching tests.', emptyTestsTitle: 'Make your first test', emptyFiguresTitle: 'Draw a geometry figure', saving: 'Saving…', duplicate: 'Make a copy', copySuffix: ' (copy)', open: 'Open', undo: 'Undo', testDeleted: 'Test deleted', figureDeleted: 'Figure deleted', questionDeleted: 'Question deleted', testDuplicated: 'Copy made', pressBackAgain: 'Press back again to exit', editedAgo: 'Edited {time}', justNow: 'just now', exportPng: 'Save as PNG', dismiss: 'OK', tabTests: 'Tests', tabFigures: 'Figures', tabPhysics: 'Physics', physicsTitle: 'Physics figures', emptyPhysicsTitle: 'Draw a physics figure', emptyPhysics: 'Draw circuits, forces on blocks, springs and inclined planes, then put them in any question.', makePhysicsFigure: 'New physics figure', myFigures: 'MY FIGURES', figuresTitle: 'Figures', figuresDescription: 'Draw geometry figures and graphs, then use them in any test.', makeFigure: 'New figure', emptyFigures: 'Draw clean triangles, circles and graphs, then put them in any question.', deleteFigure: 'Delete figure', confirmDeleteFigure: 'Delete this figure? Tests that already use it keep their copy.', figureSourceTitle: 'Insert a figure', fromDevice: 'A picture from the phone', figureExported: 'Figure saved to {location}', figureExportFailed: 'Could not save the figure: {message}', figuresSaveFailed: 'The figures could not be saved: storage is full.', makeTest: 'New test', emptyTests: 'Add questions and equations, then save a print-ready PDF.',
-    backToTests: 'Back to tests', savedDraft: 'Saved', saveFailed: 'Not saved: storage is full. Remove or shrink logos.', testTitle: 'Test title', testLanguage: 'Test language', languageArabic: 'Arabic', languageEnglish: 'English', lineSpacing: 'Line spacing', fontSize: 'Font size', questionSeparator: 'Lines between questions', marksStyle: 'Marks format', marksStyleFull: 'Full word (3 marks)', marksStyleShort: 'Short (3 M)', separatorNone: 'None', separatorSolid: 'Solid line', separatorDashed: 'Dashed line', untitledTest: 'Untitled test', testNameTitle: 'Name this test', testNameLabel: 'Test name', testNameHint: 'For example: Physics – first month test', testNameRequired: 'The test needs a name.', createTest: 'Create', answerSpace: 'Answers on the test paper', answerSubquestions: 'Treat subquestions as separate questions', answerSpaceHint: 'Up to 2 questions a page, with lines for the answer. Can’t be used with repeating the test on one page.', answerSubquestionsHint: 'Each subquestion is printed as its own question (Q1: A-, Q1: B-). Questions with subquestions have no text before them.', splitTextHidden: 'The text before the subquestions isn’t printed while subquestions are treated as separate questions. It’s kept and comes back when you turn that off.', pageOf: 'Page {current} of {total}', turnPage: 'Turn the page', testSettings: 'Test settings', printSettings: 'Printing', closeSettings: 'Close',
+    backToTests: 'Back to tests', savedDraft: 'Saved', saveFailed: 'Not saved: storage is full. Remove or shrink logos.', testTitle: 'Test title', testLanguage: 'Test language', languageArabic: 'Arabic', languageEnglish: 'English', lineSpacing: 'Line spacing', fontSize: 'Font size', questionSeparator: 'Lines between questions', marksStyle: 'Marks format', marksStyleFull: 'Full word (3 marks)', marksStyleShort: 'Short (3 M)', separatorNone: 'None', separatorSolid: 'Solid line', separatorDashed: 'Dashed line', untitledTest: 'Untitled test', checkUpdates: 'Check for updates', testNameTitle: 'Name this test', testNameLabel: 'Test name', testNameHint: 'For example: Physics – first month test', testNameRequired: 'The test needs a name.', createTest: 'Create', answerSpace: 'Answers on the test paper', answerSubquestions: 'Treat subquestions as separate questions', answerSpaceHint: 'Up to 2 questions a page, with lines for the answer. Can’t be used with repeating the test on one page.', answerSubquestionsHint: 'Each subquestion is printed as its own question (Q1: A-, Q1: B-). Questions with subquestions have no text before them.', splitTextHidden: 'The text before the subquestions isn’t printed while subquestions are treated as separate questions. It’s kept and comes back when you turn that off.', pageOf: 'Page {current} of {total}', turnPage: 'Turn the page', testSettings: 'Test settings', printSettings: 'Printing', closeSettings: 'Close',
     questionCount: 'questions', questionBuilder: 'QUESTION BUILDER', questions: 'Questions',
     mathHint: 'Use the toolbar under each question to add text, lists, and equations.', displayMathHint: 'or use a centered equation',
     insertInline: '＋ Insert inline math', insertDisplay: '＋ Insert display math', addQuestion: 'Add question',
@@ -318,7 +322,7 @@ const translations = {
   ar: {
     toolkit: 'أدوات للمعلم', appName: 'صانع الاختبارات', myTests: 'اختباراتي', homeTitle: 'الاختبارات',
     homeDescription: 'الاختبارات التي تنشئها محفوظة هنا.', generalSettings: 'عام', searchTests: 'ابحث في الاختبارات', noResults: 'لا توجد اختبارات مطابقة.', emptyTestsTitle: 'ابدأ اختبارك الأول', emptyFiguresTitle: 'ارسم شكلاً هندسياً', saving: 'جارٍ الحفظ…', duplicate: 'إنشاء نسخة', copySuffix: ' (نسخة)', open: 'فتح', undo: 'تراجع', testDeleted: 'تم حذف الاختبار', figureDeleted: 'تم حذف الرسم', questionDeleted: 'تم حذف السؤال', testDuplicated: 'تم إنشاء نسخة', pressBackAgain: 'اضغط رجوع مرة أخرى للخروج', editedAgo: 'آخر تعديل {time}', justNow: 'الآن', exportPng: 'حفظ كصورة PNG', dismiss: 'حسناً', tabTests: 'الاختبارات', tabFigures: 'الرسومات', tabPhysics: 'الفيزياء', physicsTitle: 'الرسومات الفيزيائية', emptyPhysicsTitle: 'ارسم شكلاً فيزيائياً', emptyPhysics: 'ارسم دوائر كهربائية والقوى المؤثرة على الأجسام والنوابض والسطوح المائلة، ثم أدرجها في أي سؤال.', makePhysicsFigure: 'رسم فيزيائي جديد', myFigures: 'رسوماتي', figuresTitle: 'الرسومات', figuresDescription: 'ارسم أشكالاً هندسية ورسوماً بيانية واستخدمها في أي اختبار.', makeFigure: 'رسم جديد', emptyFigures: 'ارسم مثلثات ودوائر ورسوماً بيانية بدقة، ثم أدرجها في أي سؤال.', deleteFigure: 'حذف الرسم', confirmDeleteFigure: 'حذف هذا الرسم؟ الاختبارات التي تستخدمه تحتفظ بنسختها.', figureSourceTitle: 'إدراج شكل', fromDevice: 'صورة من الهاتف', figureExported: 'تم حفظ الرسم في {location}', figureExportFailed: 'تعذر حفظ الرسم: {message}', figuresSaveFailed: 'تعذر حفظ الرسومات: مساحة التخزين ممتلئة.', makeTest: 'اختبار جديد', emptyTests: 'أضف الأسئلة والمعادلات، ثم احفظ ملف PDF جاهزاً للطباعة.',
-    backToTests: 'العودة إلى الاختبارات', savedDraft: 'تم الحفظ', saveFailed: 'لم يتم الحفظ: مساحة التخزين ممتلئة. احذف الشعارات أو صغّر حجمها.', testTitle: 'عنوان الاختبار', testLanguage: 'لغة الاختبار', languageArabic: 'العربية', languageEnglish: 'الإنجليزية', lineSpacing: 'تباعد الأسطر', fontSize: 'حجم الخط', questionSeparator: 'خطوط بين الأسئلة', marksStyle: 'صيغة الدرجة', marksStyleFull: 'الكلمة كاملة (3 درجات)', marksStyleShort: 'مختصرة (3 د)', separatorNone: 'بدون', separatorSolid: 'خط متصل', separatorDashed: 'خط متقطع', untitledTest: 'اختبار بلا عنوان', testNameTitle: 'سمِّ هذا الاختبار', testNameLabel: 'اسم الاختبار', testNameHint: 'مثال: اختبار الفيزياء – الشهر الأول', testNameRequired: 'اسم الاختبار مطلوب.', createTest: 'إنشاء', answerSpace: 'الإجابة داخل ورقة الأسئلة', answerSubquestions: 'معاملة الفروع كأسئلة مستقلة', answerSpaceHint: 'سؤالان كحد أقصى في كل صفحة مع أسطر للإجابة. لا يمكن استخدامه مع تكرار الاختبار في الصفحة.', answerSubquestionsHint: 'يُطبع كل فرع كسؤال مستقل (س 1: A-، س 1: B-)، ولا يُكتب نص قبل الفروع.', splitTextHidden: 'النص المكتوب قبل الفروع لا يُطبع ما دامت الفروع تُعامل كأسئلة مستقلة. النص محفوظ ويعود عند إلغاء هذا الخيار.', pageOf: 'الصفحة {current} من {total}', turnPage: 'اقلب الصفحة', testSettings: 'إعدادات الاختبار', printSettings: 'الطباعة', closeSettings: 'إغلاق',
+    backToTests: 'العودة إلى الاختبارات', savedDraft: 'تم الحفظ', saveFailed: 'لم يتم الحفظ: مساحة التخزين ممتلئة. احذف الشعارات أو صغّر حجمها.', testTitle: 'عنوان الاختبار', testLanguage: 'لغة الاختبار', languageArabic: 'العربية', languageEnglish: 'الإنجليزية', lineSpacing: 'تباعد الأسطر', fontSize: 'حجم الخط', questionSeparator: 'خطوط بين الأسئلة', marksStyle: 'صيغة الدرجة', marksStyleFull: 'الكلمة كاملة (3 درجات)', marksStyleShort: 'مختصرة (3 د)', separatorNone: 'بدون', separatorSolid: 'خط متصل', separatorDashed: 'خط متقطع', untitledTest: 'اختبار بلا عنوان', checkUpdates: 'البحث عن تحديثات', testNameTitle: 'سمِّ هذا الاختبار', testNameLabel: 'اسم الاختبار', testNameHint: 'مثال: اختبار الفيزياء – الشهر الأول', testNameRequired: 'اسم الاختبار مطلوب.', createTest: 'إنشاء', answerSpace: 'الإجابة داخل ورقة الأسئلة', answerSubquestions: 'معاملة الفروع كأسئلة مستقلة', answerSpaceHint: 'سؤالان كحد أقصى في كل صفحة مع أسطر للإجابة. لا يمكن استخدامه مع تكرار الاختبار في الصفحة.', answerSubquestionsHint: 'يُطبع كل فرع كسؤال مستقل (س 1: A-، س 1: B-)، ولا يُكتب نص قبل الفروع.', splitTextHidden: 'النص المكتوب قبل الفروع لا يُطبع ما دامت الفروع تُعامل كأسئلة مستقلة. النص محفوظ ويعود عند إلغاء هذا الخيار.', pageOf: 'الصفحة {current} من {total}', turnPage: 'اقلب الصفحة', testSettings: 'إعدادات الاختبار', printSettings: 'الطباعة', closeSettings: 'إغلاق',
     questionCount: 'أسئلة', questionBuilder: 'إعداد الأسئلة', questions: 'الأسئلة',
     mathHint: 'استخدم شريط الأدوات أسفل كل سؤال لإضافة النص والقوائم والمعادلات.', displayMathHint: 'أو استخدم معادلة في سطر مستقل',
     insertInline: '＋ أدرج معادلة ضمن السطر', insertDisplay: '＋ أدرج معادلة في سطر مستقل', addQuestion: 'أضف سؤالاً',
@@ -707,7 +711,7 @@ function loadTests() {
       title: typeof test.title === 'string' ? test.title : '',
       language: test.language === 'en' ? 'en' : test.language === 'ar' ? 'ar' : (language || 'ar'),
       lineSpacing: normalizeLineSpacing(test.lineSpacing),
-      fontSize: normalizeFontSize(test.fontSize),
+      fontSize: test.fontSize === undefined ? LEGACY_FONT_SIZE : normalizeFontSize(test.fontSize),
       questionSeparator: normalizeQuestionSeparator(test.questionSeparator),
       marksStyle: normalizeMarksStyle(test.marksStyle),
       paperNote: typeof test.paperNote === 'string' ? test.paperNote : '',
@@ -780,6 +784,14 @@ function normalizeQuestionSeparator(value) {
 function normalizeFontSize(value) {
   const parsed = Number.parseInt(value, 10);
   return FONT_SIZES.includes(parsed) ? parsed : DEFAULT_FONT_SIZE;
+}
+
+// Amiri (the Arabic letters) is tall, so Arabic lines get 1.4 times the
+// room at each line spacing; otherwise lines touch. Latin text fits at 1.
+const ARABIC_LINE_HEIGHT = 1.4;
+function lineHeightFor(lineSpacing, selectedLanguage) {
+  const spacing = normalizeLineSpacing(lineSpacing);
+  return String(selectedLanguage === 'ar' ? Math.round(spacing * ARABIC_LINE_HEIGHT * 100) / 100 : spacing);
 }
 
 function normalizeLineSpacing(value) {
@@ -1096,7 +1108,7 @@ function renderRichEditorMarkup(text, editor) {
   const appendPlain = (parent, value) => {
     unescapeDollars(value).split('\n').forEach((line, index) => {
       if (index) parent.append(document.createElement('br'));
-      if (line) parent.append(document.createTextNode(line));
+      if (line) parent.append(document.createTextNode(addKashida(line)));
     });
   };
   const copyNode = (node, parent) => {
@@ -1415,7 +1427,7 @@ function removeQuestionEquation(field, editor) {
 
 function serializeRichEditor(editor) {
   const visit = (node) => {
-    if (node.nodeType === Node.TEXT_NODE) return escapeHtml(node.textContent.replace(/\u200B/g, '').replace(/\$/g, '\\$'));
+    if (node.nodeType === Node.TEXT_NODE) return escapeHtml(removeKashida(node.textContent.replace(/\u200B/g, '')).replace(/\$/g, '\\$'));
     if (node.nodeType !== Node.ELEMENT_NODE) return '';
     if (node.classList.contains('question-equation-delete')) return '';
     if (node.classList.contains('question-list-settings')) return '';
@@ -1575,6 +1587,12 @@ function createEditable(source, className, ariaLabel) {
     editingList = null;
     if (list?.isConnected) renumberQuestionList(list);
   });
+  // Tatweels between joined letters as words are typed (not while the keyboard is
+  // still composing a word), and over all the text when editing ends.
+  editor.addEventListener('input', (event) => { if (!event.isComposing) addKashidaAtCaret(editor); });
+  editor.addEventListener('compositionend', () => addKashidaAtCaret(editor));
+  editor.addEventListener('focusout', () => addKashidaInEditor(editor));
+  editor.addEventListener('click', (event) => caretToListItemEnd(event, editor));
   editor.addEventListener('keyup', () => saveRichCaret(editor));
   editor.addEventListener('mouseup', () => saveRichCaret(editor));
   // Android soft keyboards report Backspace as "Unidentified" on keydown, so
@@ -1582,9 +1600,106 @@ function createEditable(source, className, ariaLabel) {
   for (const type of ['keydown', 'beforeinput']) {
     editor.addEventListener(type, (event) => enterEquationOnDelete(event, editor));
     editor.addEventListener(type, (event) => deleteEmptyNumberedListItem(event, editor));
+    editor.addEventListener(type, (event) => exitListOnEmptyEnter(event, editor));
     editor.addEventListener(type, (event) => removeEmptySubquestion(event, editor));
   }
   return editor;
+}
+
+// A list line is a flex row (number + text): a tap in the empty part after
+// the text gives the browser no text there, and it puts the caret at the
+// start of the line. A tap past the end of the line's last row goes to its end.
+function caretToListItemEnd(event, editor) {
+  const item = event.target;
+  if (!(item instanceof HTMLLIElement) || !editor.contains(item)) return;
+  const parts = [...item.childNodes].filter((node) => !node.classList?.contains('question-list-marker') && !node.classList?.contains('question-list-settings'));
+  while (parts.length && (parts.at(-1).nodeName === 'BR' || (parts.at(-1).nodeType === Node.TEXT_NODE && !parts.at(-1).data.replace(/\u200B/g, '').trim() && parts.length > 1))) parts.pop();
+  const last = parts.at(-1);
+  if (!last) return;
+  const range = document.createRange();
+  range.setStartBefore(parts[0]);
+  range.setEndAfter(last);
+  const rows = [...range.getClientRects()].filter((rect) => rect.width || rect.height);
+  if (!rows.length) return;
+  const lastRow = rows.reduce((low, rect) => (rect.bottom > low.bottom ? rect : low));
+  if (event.clientY < lastRow.top) return;
+  const rtl = getComputedStyle(item).direction === 'rtl';
+  const pastEnd = rtl ? event.clientX < lastRow.left : event.clientX > lastRow.right;
+  if (!pastEnd && event.clientY <= lastRow.bottom) return;
+  placeCaretAtListItemEnd(item);
+  saveRichCaret(editor);
+}
+
+// The caret after the last thing typed in a list item (before the <br> an
+// empty item holds, after the number when there is nothing at all).
+function placeCaretAtListItemEnd(item) {
+  const parts = [...item.childNodes].filter((node) => !node.classList?.contains('question-list-marker') && !node.classList?.contains('question-list-settings'));
+  while (parts.length && (parts.at(-1).nodeName === 'BR' || (parts.at(-1).nodeType === Node.TEXT_NODE && !parts.at(-1).data.replace(/\u200B/g, '').trim()))) parts.pop();
+  const last = parts.at(-1);
+  const selection = window.getSelection();
+  const range = document.createRange();
+  if (last?.nodeType === Node.TEXT_NODE) range.setStart(last, last.length);
+  else if (last) range.setStartAfter(last);
+  else {
+    const marker = item.querySelector(':scope > .question-list-marker');
+    if (marker) range.setStartAfter(marker);
+    else range.setStart(item, 0);
+  }
+  range.collapse(true);
+  selection.removeAllRanges();
+  selection.addRange(range);
+  return range;
+}
+
+// Enter on an empty list item ends the list (as in Word / Google Docs): the
+// empty item goes away and the caret moves to a new line under the list.
+function exitListOnEmptyEnter(event, editor) {
+  if (event.type !== 'beforeinput' || event.inputType !== 'insertParagraph' || !editor.isConnected) return;
+  const selection = window.getSelection();
+  if (!selection?.rangeCount || !editor.contains(selection.anchorNode)) return;
+  const anchor = selection.anchorNode.nodeType === Node.ELEMENT_NODE ? selection.anchorNode : selection.anchorNode.parentElement;
+  const row = anchor?.closest('li');
+  const list = row?.closest('.question-numbered-list');
+  if (!row || !list || !editor.contains(list) || !isTabularListItemEmpty(row)) return;
+  event.preventDefault();
+  row.remove();
+  const remaining = [...list.children].filter((node) => node.tagName === 'LI');
+  // A new empty line right after the list; following text stays on its own line.
+  const line = document.createTextNode('\u200B');
+  const next = list.nextSibling;
+  const followedByText = next && !(next.nodeType === Node.TEXT_NODE && !next.data.replace(/\u200B/g, '').trim() && !next.nextSibling);
+  if (followedByText && next.nodeName !== 'BR') list.after(line, document.createElement('br'));
+  else list.after(line);
+  if (remaining.length) renumberQuestionList(list);
+  else list.remove();
+  const range = document.createRange();
+  range.setStart(line, 1);
+  range.collapse(true);
+  selection.removeAllRanges();
+  selection.addRange(range);
+  richCaretRange = range.cloneRange();
+  activeRichEditor = editor;
+  syncTestFromEditors();
+}
+
+function addKashidaAtCaret(editor) {
+  const selection = window.getSelection();
+  const node = selection?.rangeCount ? selection.anchorNode : null;
+  if (!node || node.nodeType !== Node.TEXT_NODE || !editor.contains(node)) return;
+  const text = node.data;
+  const updated = normalizeKashida(text);
+  if (updated === text) return;
+  const offset = normalizeKashida(text.slice(0, selection.anchorOffset)).length;
+  node.data = updated;
+  selection.collapse(node, Math.min(offset, updated.length));
+}
+
+function addKashidaInEditor(editor) {
+  const walker = document.createTreeWalker(editor, NodeFilter.SHOW_TEXT);
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    const updated = normalizeKashida(node.data);
+    if (updated !== node.data) node.data = updated;
+  }
 }
 
 function isDeleteEvent(event) {
@@ -2480,7 +2595,7 @@ function renderQuestionCards() {
   questionList.replaceChildren();
   if (!test) return;
   questionList.dir = testLanguage(test) === 'ar' ? 'rtl' : 'ltr';
-  questionList.style.lineHeight = String(normalizeLineSpacing(test.lineSpacing));
+  questionList.style.lineHeight = lineHeightFor(test.lineSpacing, testLanguage(test));
   document.querySelector('#questions-count').textContent = test.questions.length ? String(test.questions.length) : '';
   if (!test.questions.length) {
     const empty = document.createElement('p');
@@ -2529,7 +2644,7 @@ function createQuestionCard(question, index, total, selectedLanguage = testLangu
   const splitMode = Boolean(currentTest()?.answerSubquestions) && question.subquestions.length > 0;
   const hasPrompt = !splitMode && Boolean(question.text?.trim());
   body.className = `question-card-body${hasPrompt ? ' question-card-body--has-prompt' : question.subquestions.length ? ' question-card-body--no-prompt' : ''}`;
-  body.style.lineHeight = String(normalizeLineSpacing(currentTest()?.lineSpacing));
+  body.style.lineHeight = lineHeightFor(currentTest()?.lineSpacing, selectedLanguage);
   const mainLine = document.createElement('div');
   mainLine.className = 'question-main-line';
   const prefix = document.createElement('strong');
@@ -3374,16 +3489,20 @@ function deleteEmptyNumberedListItem(event, editor) {
     selection.addRange(range);
     richCaretRange = range.cloneRange();
   } else {
-    const target = remaining[Math.min(rowIndex, remaining.length - 1)];
-    const marker = target.querySelector(':scope > .question-list-marker');
-    const range = document.createRange();
-    if (marker) range.setStartAfter(marker);
-    else { range.selectNodeContents(target); range.collapse(true); }
-    range.collapse(true);
+    // Back to the end of the item before (the first item if it was the first).
     editor.focus();
-    selection.removeAllRanges();
-    selection.addRange(range);
-    richCaretRange = range.cloneRange();
+    if (rowIndex > 0) {
+      richCaretRange = placeCaretAtListItemEnd(remaining[rowIndex - 1]).cloneRange();
+    } else {
+      const marker = remaining[0].querySelector(':scope > .question-list-marker');
+      const range = document.createRange();
+      if (marker) range.setStartAfter(marker);
+      else { range.selectNodeContents(remaining[0]); range.collapse(true); }
+      range.collapse(true);
+      selection.removeAllRanges();
+      selection.addRange(range);
+      richCaretRange = range.cloneRange();
+    }
   }
   activeRichEditor = editor;
   syncTestFromEditors();
@@ -4022,7 +4141,8 @@ async function makePaperHtml(title, questions, selectedLanguage, header = {}, fo
     ? `<footer class="paper-footer" dir="ltr" style="--footer-count:${filledFooterPieces.length}">${filledFooterPieces.map((piece) => `<div dir="${selectedLanguage === 'ar' ? 'rtl' : 'ltr'}">${escapeHtml(piece).replace(/\n/g, '<br>')}</div>`).join('')}</footer>`
     : '';
   const safeRepeatCount = Math.max(1, Math.min(12, Number.parseInt(repeatCount, 10) || 1));
-  const copyMarkup = `<div class="paper-copy" dir="ltr" style="font-size:${normalizeFontSize(fontSize)}pt;line-height:${normalizeLineSpacing(lineSpacing)};--extra-space:${(normalizeLineSpacing(lineSpacing) - 1).toFixed(2)}em"><main class="paper-content" data-separator="${normalizeQuestionSeparator(questionSeparator)}" dir="${selectedLanguage === 'ar' ? 'rtl' : 'ltr'}">${headerMarkup}${noteMarkup}${paperQuestionsMarkup(questions, selectedLanguage, 'html', marksStyle, Boolean(answerOptions.splitSubquestions))}</main>${footerMarkup}</div>`;
+  // One tatweel between joined Arabic letters (see arabic-text.js).
+  const copyMarkup = addKashida(`<div class="paper-copy" dir="ltr" style="font-size:${normalizeFontSize(fontSize)}pt;line-height:${lineHeightFor(lineSpacing, selectedLanguage)};--extra-space:${(normalizeLineSpacing(lineSpacing) - 1).toFixed(2)}em"><main class="paper-content" data-separator="${normalizeQuestionSeparator(questionSeparator)}" dir="${selectedLanguage === 'ar' ? 'rtl' : 'ltr'}">${headerMarkup}${noteMarkup}${paperQuestionsMarkup(questions, selectedLanguage, 'html', marksStyle, Boolean(answerOptions.splitSubquestions))}</main>${footerMarkup}</div>`);
   const paperBodyMarkup = safeRepeatCount > 1
     ? `<div class="paper-stack" data-repeat-count="${safeRepeatCount}">${Array.from({ length: safeRepeatCount }, () => `<div class="paper-copy-slot">${copyMarkup}</div>`).join('')}</div><script>(function(){const stack=document.querySelector('.paper-stack');if(!stack)return;const slots=[...stack.querySelectorAll('.paper-copy-slot')];// Copies have a fixed width in mm (see CSS), so their height does not depend// on how wide the PDF generator's WebView happens to be when this runs.const fit=()=>{  const copies=slots.map((slot)=>slot.querySelector('.paper-copy'));  if(!copies[0])return;  for(const copy of copies){copy.style.transform='none';}  for(const slot of slots){slot.style.height='auto';}  const available=stack.getBoundingClientRect().height;  const natural=copies[0].getBoundingClientRect().height;  if(!available||!natural)return;  const scale=Math.min(1,available/(natural*slots.length));  slots.forEach((slot,index)=>{    const copy=copies[index];    slot.style.height=(copy.getBoundingClientRect().height*scale)+'px';    copy.style.transform='scale('+scale+')';  });};fit();if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>requestAnimationFrame(fit));window.addEventListener('load',fit);window.addEventListener('resize',fit);window.addEventListener('beforeprint',fit);if(window.matchMedia){const print=window.matchMedia('print');if(print.addEventListener)print.addEventListener('change',fit);}})();</script>`
     : copyMarkup;
@@ -4557,6 +4677,14 @@ async function exportPdf() {
 }
 
 document.querySelector('#make-test').addEventListener('click', createTest);
+// Updates from GitHub releases: a quiet daily check, and this button.
+const updateButton = document.querySelector('#check-updates');
+updateButton.addEventListener('click', () => checkForUpdates());
+initUpdater({
+  getLanguage: () => language,
+  showSnackbar: (message, options) => showSnackbar(message, options),
+  onUpdateFound: () => updateButton.classList.add('has-update'),
+});
 document.querySelector('#make-figure').addEventListener('click', createNewFigure);
 for (const button of document.querySelectorAll('[data-home-tab]')) button.addEventListener('click', () => showHomeTab(button.dataset.homeTab));
 testsSearchInput.addEventListener('input', renderTestList);

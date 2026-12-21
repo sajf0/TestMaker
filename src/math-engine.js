@@ -5,6 +5,7 @@
 // shapes print the same in the PDF on every phone (no fonts to embed).
 // The engine is loaded once (loadMath) and then converts synchronously.
 import { mathjax } from '@mathjax/src/js/mathjax.js';
+import { addKashida } from './arabic-text.js';
 import { TeX } from '@mathjax/src/js/input/tex.js';
 import { SVG } from '@mathjax/src/js/output/svg.js';
 import { browserAdaptor } from '@mathjax/src/js/adaptors/browserAdaptor.js';
@@ -93,7 +94,7 @@ export function mathReady() {
 // follows the surrounding text size. Throws on a LaTeX mistake.
 export function texToSvgHtml(source, display = false) {
   if (!documents) throw new Error('Math is not loaded yet');
-  const node = documents.paper.convert(source, { display, em: 16, ex: 7.2, containerWidth: 1200 });
+  const node = documents.paper.convert(addKashida(source), { display, em: 16, ex: 7.2, containerWidth: 1200 });
   return node.outerHTML;
 }
 
@@ -107,7 +108,7 @@ export function mathCss() {
 // A figure label: the SVG contents and viewBox (1000 units = 1 em, baseline at y = 0).
 export function texToSvgBox(source) {
   if (!documents) throw new Error('Math is not loaded yet');
-  const container = documents.labels.convert(source, { display: false, em: 18, ex: 8.1, containerWidth: 2000 });
+  const container = documents.labels.convert(addKashida(source), { display: false, em: 18, ex: 8.1, containerWidth: 2000 });
   const svg = container.querySelector('svg');
   if (!svg) throw new Error('No output');
   return { viewBox: svg.getAttribute('viewBox').trim().split(/[\s,]+/).map(Number), inner: svg.innerHTML };

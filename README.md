@@ -126,6 +126,21 @@ cd android
 Keep the keystore and its passwords safe and backed up: updates must be signed
 with the same key. They are never committed (see `.gitignore`).
 
+### Publishing an update
+
+The app updates itself from this repository's GitHub Releases: it checks
+once a day (and from the update button on the home screen), downloads the
+newest APK, and opens Android's installer. To publish a version:
+
+```bash
+git add . && git commit -m "…"          # the release script needs a clean tree
+npm run release -- 1.2 "What changed"    # or: --notes-file notes.md
+```
+
+The script raises `versionCode` / `versionName`, builds the signed release
+APK, asks for confirmation, then commits the version, pushes, and creates the
+release `v1.2` with the APK attached (needs the GitHub CLI, `gh auth login`).
+
 | | |
 | --- | --- |
 | Application ID | `com.sajad.testmaker` |
