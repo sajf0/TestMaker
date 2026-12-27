@@ -4,13 +4,14 @@ import {
   FileText, Shapes, Languages, Search, X, ListOrdered, ImagePlus, Table2, Bold, Italic, Underline, Baseline, Sigma,
   SquareSigma, ArrowUp, ArrowDown, Undo2, Redo2, Scan, Check, CircleAlert, MousePointer2, Dot, Slash, Triangle,
   Circle, Type, ChartSpline, Download, Settings2, LoaderCircle, Award, Pencil, CornerDownLeft, ZoomIn, ZoomOut,
-  Atom, Cable, MoveUpRight, CircuitBoard, SquareDashedMousePointer, RefreshCw,
+  Atom, Cable, MoveUpRight, CircuitBoard, SquareDashedMousePointer, RefreshCw, Heading, BookOpenText, Feather,
 } from 'lucide';
 
 // Not in Lucide: an angle (two arms and an arc).
 const Angle = [['path', { d: 'M4 20h16' }], ['path', { d: 'M4 20 14 5' }], ['path', { d: 'M11 20a7 7 0 0 0-2.6-5.4' }]];
 
 const ICONS = {
+  heading: Heading, quran: BookOpenText, poem: Feather,
   plus: Plus, back: ArrowLeft, forward: ArrowRight, settings: SlidersHorizontal, preview: Eye, savePdf: FileDown,
   more: EllipsisVertical, delete: Trash2, copy: Copy, test: FileText, figures: Shapes, language: Languages, search: Search,
   close: X, list: ListOrdered, image: ImagePlus, table: Table2, bold: Bold, italic: Italic, underline: Underline,

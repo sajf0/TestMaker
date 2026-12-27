@@ -1,5 +1,7 @@
 import { initUpdater, checkForUpdates } from './updater.js';
 import { addKashida, removeKashida, normalizeKashida } from './arabic-text.js';
+import { readPoem, poemSavedMarkup, poemMarkup, poemFollowsText, textFollowsPoem, justifyPoems, POEM_CSS } from './poem.js';
+import { SURAHS, loadQuran, verseWords, quoteWords, quranReference, quranSavedMarkup, quranPaperMarkup, quranTextMarkup, parseQuranRef } from './quran.js';
 import katex from 'katex';
 // The math engine (MathJax with the Times math font) is large: it loads the
 // first time a paper is made, not when the app starts.
@@ -22,6 +24,9 @@ import 'mathlive/fonts.css';
 import { Capacitor, registerPlugin } from '@capacitor/core';
 import { PdfGenerator } from '@capgo/capacitor-pdf-generator';
 import './style.css';
+import { POEM_CSS as POEM_LAYOUT_CSS } from './poem.js';
+// Poems in the editor use the same layout as on the paper.
+document.head.append(Object.assign(document.createElement('style'), { textContent: POEM_LAYOUT_CSS }));
 import { openPdfViewer, closePdfViewer, isPdfViewerOpen } from './pdf-viewer.js';
 import { icon, hydrateIcons } from './icons.js';
 import { loadFigureMath } from './figure-math.js';
@@ -269,6 +274,9 @@ const lineSpacingInput = document.querySelector('#paper-line-spacing');
 const fontSizeInput = document.querySelector('#paper-font-size');
 const questionSeparatorInput = document.querySelector('#question-separator');
 const marksStyleInput = document.querySelector('#marks-style');
+const questionLabelInput = document.querySelector('#question-label-style');
+const subLettersInput = document.querySelector('#sub-letters');
+const numeralsInput = document.querySelector('#paper-numerals');
 const paperNoteInput = document.querySelector('#paper-note');
 const answerSpaceInput = document.querySelector('#answer-space');
 const answerSubquestionsInput = document.querySelector('#answer-subquestions');
@@ -307,10 +315,10 @@ const translations = {
     mathHint: 'Use the toolbar under each question to add text, lists, and equations.', displayMathHint: 'or use a centered equation',
     insertInline: '＋ Insert inline math', insertDisplay: '＋ Insert display math', addQuestion: 'Add question',
     addSubquestion: 'Add subquestion', noQuestions: 'No questions yet. Add the first one below.', deleteEquation: 'Delete equation',
-    toolList: 'Add list item', toolTable: 'Insert table', toolFigure: 'Insert figure', toolMarks: 'Question marks', marksFor: 'Marks are for', marksWhole: 'The whole question', marksEach: 'Each subquestion', marksLabel: 'Marks for this question (0 = none)', figureSettings: 'Figure settings', figureWidth: 'Width (mm)', figureUpdatedInTests: 'Figure updated in {count} question(s)', figureSizeFixed: 'This figure is printed at its real size, so its labels match the test text. To make it bigger or smaller, change it in Figures and insert it again.', figurePosition: 'Position', figureEdge: 'At the page edge, text beside it', figureOtherEdge: 'At the other edge, text beside it', figureCenter: 'Centered on its own line', figurePush: 'Push to the far side (next to the marks)', figureInsertFailed: 'Couldn’t add this figure. Try opening it in Figures and saving it again.', replaceImage: 'Replace image', deleteFigure: 'Delete figure', tableSettings: 'Table settings', tableRows: 'Rows', tableColumns: 'Columns', tableBorders: 'Show borders', tableHeader: 'Bold first row (header)', deleteTable: 'Delete table', toolNumberList: 'Numbered list', toolAlphaList: 'Lowercase letter list', toolTabularList: 'Tabular list', listType: 'List type', listTypeNumber: 'Numbered', listTypeAlpha: 'Lowercase letters', listTypeTabularNumber: 'Tabular numbers', listTypeTabularAlpha: 'Tabular letters', listColumns: 'Number of columns', listItems: 'Number of items', addItems: 'Additional items to add', listSettings: 'List settings', listMarkerStyle: 'Label style', listMarkerLanguage: 'Numbering language', listEnglish: 'English', listArabic: 'Arabic', listDash: '1-', listDot: '1.', listCloseParen: '1)', listWrapped: '(1)', listAlphaDash: 'a-', listAlphaDot: 'a.', listAlphaCloseParen: 'a)', listAlphaWrapped: '(a)', insertList: 'Save', cancel: 'Cancel', toolInlineMath: 'Inline math', toolDisplayMath: 'Display math',
+    toolList: 'Add list item', toolTable: 'Insert table', toolFigure: 'Insert figure', toolMarks: 'Question marks', marksFor: 'Marks are for', marksWhole: 'The whole question', marksEach: 'Each subquestion', marksLabel: 'Marks for this question (0 = none)', figureSettings: 'Figure settings', figureWidth: 'Width (mm)', figureUpdatedInTests: 'Figure updated in {count} question(s)', figureSizeFixed: 'This figure is printed at its real size, so its labels match the test text. To make it bigger or smaller, change it in Figures and insert it again.', figurePosition: 'Position', figureEdge: 'At the page edge, text beside it', figureOtherEdge: 'At the other edge, text beside it', figureCenter: 'Centered on its own line', figurePush: 'Push to the far side (next to the marks)', figureInsertFailed: 'Couldn’t add this figure. Try opening it in Figures and saving it again.', replaceImage: 'Replace image', deleteFigure: 'Delete figure', tableSettings: 'Table settings', tableRows: 'Rows', tableColumns: 'Columns', tableBorders: 'Show borders', tableHeader: 'Bold first row (header)', deleteTable: 'Delete table', toolNumberList: 'Numbered list', toolAlphaList: 'Lowercase letter list', toolTabularList: 'Tabular list', listType: 'List type', listTypeNumber: 'Numbered', listTypeAlpha: 'Lowercase letters', listTypeTabularNumber: 'Tabular numbers', listTypeTabularAlpha: 'Tabular letters', listColumns: 'Number of columns', listItems: 'Number of items', addItems: 'Additional items to add', listSettings: 'List settings', listMarkerStyle: 'Label style', listMarkerLanguage: 'Numbering language', listEnglish: 'English', listArabic: 'Arabic', listDash: '1-', listDot: '1.', listCloseParen: '1)', listWrapped: '(1)', listAlphaDash: 'a-', listAlphaDot: 'a.', listAlphaCloseParen: 'a)', listAlphaWrapped: '(a)', insertList: 'Save', cancel: 'Cancel', toolInlineMath: 'Inline math', toolDisplayMath: 'Display math', toolQuran: 'Insert Quran verse', quranTitle: 'Insert a Quran verse', quranSurah: 'Surah', quranFrom: 'From verse', quranTo: 'To verse', quranInsert: 'Insert', quranLoading: 'Loading the Quran text…', quranLoadFailed: 'Couldn’t load the Quran text.', quranSource: 'Text: Tanzil.net · Font: King Fahd Complex (Hafs)', quranPartHint: 'For part of a verse: tap its first word, then its last word.', quranWhole: 'Whole verse', quranInsertPart: 'Insert the part', toolPoem: 'Insert poem', poemTitle: 'Poem', poemSadr: 'First half (right)', poemAjuz: 'Second half (left)', poemAddLine: 'Add a line', poemPoet: 'Poet (optional)', poemRemoveLine: 'Remove this line', poemDelete: 'Delete the poem', poemEdit: 'Edit the poem',
     toolBold: 'Bold', toolItalic: 'Italic', toolUnderline: 'Underline', toolColor: 'Text color',
     questionLabel: 'Question', questionMenu: 'Question options', deleteQuestion: 'Delete question',
-    moveUp: 'Move up', moveDown: 'Move down', deleteTest: 'Delete test', confirmDeleteTest: 'Delete this test and all its questions?',
+    moveUp: 'Move up', questionLabelStyle: 'Question labels', labelColon: 'Q1:  (س 1:)', labelSlash: 'Q1/  (س1/)', subLetters: 'Subquestion letters', subLatin: 'A- B- C-', subArabic: 'أ) ب) ج)', numerals: 'Numbers on the paper', numeralsWestern: '123', numeralsEastern: '١٢٣ (Arabic-Indic)', addSection: 'Add a section heading', removeSection: 'Remove the section heading', sectionTitlePlaceholder: 'Section heading, e.g. Grammar', sectionMarks: 'Marks', sectionHeading: 'Section heading', moveDown: 'Move down', deleteTest: 'Delete test', confirmDeleteTest: 'Delete this test and all its questions?',
     readyExport: 'Ready to export?',
     paperHeader: 'Paper header', paperNote: 'Note under the header', paperNotePlaceholder: 'Note: Answer 5 questions only', headerLeft: 'Left', headerCenter: 'Center', headerRight: 'Right',
     headerLogo: 'School logo', addLogo: 'Add another logo', chooseLogo: 'Choose image', noLogoSelected: 'No image selected', logoSelected: 'Image selected', logoSize: 'Logo size (mm)', logoPosition: 'Logo position', logoLeft: 'Left', logoCenter: 'Center', logoRight: 'Right', removeLogo: 'Remove logo',
@@ -327,10 +335,10 @@ const translations = {
     mathHint: 'استخدم شريط الأدوات أسفل كل سؤال لإضافة النص والقوائم والمعادلات.', displayMathHint: 'أو استخدم معادلة في سطر مستقل',
     insertInline: '＋ أدرج معادلة ضمن السطر', insertDisplay: '＋ أدرج معادلة في سطر مستقل', addQuestion: 'أضف سؤالاً',
     addSubquestion: 'أضف سؤالاً فرعياً', noQuestions: 'لا توجد أسئلة بعد. أضف السؤال الأول من الأسفل.', deleteEquation: 'حذف المعادلة',
-    toolList: 'أضف عنصر قائمة', toolTable: 'إدراج جدول', toolFigure: 'إدراج شكل', toolMarks: 'درجة السؤال', marksFor: 'توزيع الدرجة', marksWhole: 'للسؤال كاملاً', marksEach: 'لكل فرع', marksLabel: 'درجة هذا السؤال (0 = بدون)', figureSettings: 'إعدادات الشكل', figureWidth: 'العرض (مم)', figureUpdatedInTests: 'تم تحديث الشكل في {count} من الأسئلة', figureSizeFixed: 'يُطبع هذا الشكل بحجمه الحقيقي لتكون تسمياته بحجم نص الاختبار نفسه. لتكبيره أو تصغيره عدّله من الرسومات ثم أدرجه من جديد.', figurePosition: 'الموضع', figureEdge: 'على حافة الصفحة والنص بجانبه', figureOtherEdge: 'على الحافة الأخرى والنص بجانبه', figureCenter: 'في الوسط بسطر مستقل', figurePush: 'دفع الشكل إلى الطرف البعيد (بجانب الدرجة)', figureInsertFailed: 'تعذّرت إضافة هذا الشكل. جرّب فتحه من الرسومات وحفظه من جديد.', replaceImage: 'استبدال الصورة', deleteFigure: 'حذف الشكل', tableSettings: 'إعدادات الجدول', tableRows: 'عدد الصفوف', tableColumns: 'عدد الأعمدة', tableBorders: 'إظهار الحدود', tableHeader: 'الصف الأول عريض (عناوين)', deleteTable: 'حذف الجدول', toolNumberList: 'قائمة مرقمة', toolAlphaList: 'قائمة بالحروف الصغيرة', toolTabularList: 'قائمة متعددة الأعمدة', listType: 'نوع القائمة', listTypeNumber: 'أرقام', listTypeAlpha: 'حروف صغيرة', listTypeTabularNumber: 'أرقام في أعمدة', listTypeTabularAlpha: 'حروف في أعمدة', listColumns: 'عدد الأعمدة', listItems: 'عدد العناصر', addItems: 'عدد العناصر الإضافية', listSettings: 'إعدادات القائمة', listMarkerStyle: 'شكل الترقيم', listMarkerLanguage: 'لغة الترقيم', listEnglish: 'الإنجليزية', listArabic: 'العربية', listDash: '1-', listDot: '1.', listCloseParen: '1)', listWrapped: '(1)', listAlphaDash: 'a-', listAlphaDot: 'a.', listAlphaCloseParen: 'a)', listAlphaWrapped: '(a)', insertList: 'حفظ', cancel: 'إلغاء', toolInlineMath: 'معادلة ضمن السطر', toolDisplayMath: 'معادلة في سطر مستقل',
+    toolList: 'أضف عنصر قائمة', toolTable: 'إدراج جدول', toolFigure: 'إدراج شكل', toolMarks: 'درجة السؤال', marksFor: 'توزيع الدرجة', marksWhole: 'للسؤال كاملاً', marksEach: 'لكل فرع', marksLabel: 'درجة هذا السؤال (0 = بدون)', figureSettings: 'إعدادات الشكل', figureWidth: 'العرض (مم)', figureUpdatedInTests: 'تم تحديث الشكل في {count} من الأسئلة', figureSizeFixed: 'يُطبع هذا الشكل بحجمه الحقيقي لتكون تسمياته بحجم نص الاختبار نفسه. لتكبيره أو تصغيره عدّله من الرسومات ثم أدرجه من جديد.', figurePosition: 'الموضع', figureEdge: 'على حافة الصفحة والنص بجانبه', figureOtherEdge: 'على الحافة الأخرى والنص بجانبه', figureCenter: 'في الوسط بسطر مستقل', figurePush: 'دفع الشكل إلى الطرف البعيد (بجانب الدرجة)', figureInsertFailed: 'تعذّرت إضافة هذا الشكل. جرّب فتحه من الرسومات وحفظه من جديد.', replaceImage: 'استبدال الصورة', deleteFigure: 'حذف الشكل', tableSettings: 'إعدادات الجدول', tableRows: 'عدد الصفوف', tableColumns: 'عدد الأعمدة', tableBorders: 'إظهار الحدود', tableHeader: 'الصف الأول عريض (عناوين)', deleteTable: 'حذف الجدول', toolNumberList: 'قائمة مرقمة', toolAlphaList: 'قائمة بالحروف الصغيرة', toolTabularList: 'قائمة متعددة الأعمدة', listType: 'نوع القائمة', listTypeNumber: 'أرقام', listTypeAlpha: 'حروف صغيرة', listTypeTabularNumber: 'أرقام في أعمدة', listTypeTabularAlpha: 'حروف في أعمدة', listColumns: 'عدد الأعمدة', listItems: 'عدد العناصر', addItems: 'عدد العناصر الإضافية', listSettings: 'إعدادات القائمة', listMarkerStyle: 'شكل الترقيم', listMarkerLanguage: 'لغة الترقيم', listEnglish: 'الإنجليزية', listArabic: 'العربية', listDash: '1-', listDot: '1.', listCloseParen: '1)', listWrapped: '(1)', listAlphaDash: 'a-', listAlphaDot: 'a.', listAlphaCloseParen: 'a)', listAlphaWrapped: '(a)', insertList: 'حفظ', cancel: 'إلغاء', toolInlineMath: 'معادلة ضمن السطر', toolDisplayMath: 'معادلة في سطر مستقل', toolQuran: 'إدراج آية', quranTitle: 'إدراج آية قرآنية', quranSurah: 'السورة', quranFrom: 'من الآية', quranTo: 'إلى الآية', quranInsert: 'إدراج', quranLoading: 'جارٍ تحميل نص القرآن…', quranLoadFailed: 'تعذّر تحميل نص القرآن.', quranSource: 'النص: Tanzil.net · الخط: مجمع الملك فهد (حفص)', quranPartHint: 'لإدراج جزء من الآية: المس أول كلمة منه ثم آخر كلمة.', quranWhole: 'الآية كاملة', quranInsertPart: 'إدراج الجزء', toolPoem: 'إدراج شعر', poemTitle: 'أبيات شعرية', poemSadr: 'الصدر (يمين)', poemAjuz: 'العجز (يسار)', poemAddLine: 'إضافة بيت', poemPoet: 'اسم الشاعر (اختياري)', poemRemoveLine: 'حذف هذا البيت', poemDelete: 'حذف القصيدة', poemEdit: 'تعديل الأبيات',
     toolBold: 'عريض', toolItalic: 'مائل', toolUnderline: 'تسطير', toolColor: 'لون النص',
     questionLabel: 'السؤال', questionMenu: 'خيارات السؤال', deleteQuestion: 'حذف السؤال',
-    moveUp: 'نقل إلى الأعلى', moveDown: 'نقل إلى الأسفل', deleteTest: 'حذف الاختبار', confirmDeleteTest: 'هل تريد حذف هذا الاختبار وجميع أسئلته؟',
+    moveUp: 'نقل إلى الأعلى', questionLabelStyle: 'ترقيم الأسئلة', labelColon: 'س 1:', labelSlash: 'س1/', subLetters: 'حروف الفروع', subLatin: 'A- B- C-', subArabic: 'أ) ب) ج)', numerals: 'الأرقام في الورقة', numeralsWestern: '123', numeralsEastern: '١٢٣', addSection: 'إضافة عنوان قسم قبله', removeSection: 'إزالة عنوان القسم', sectionTitlePlaceholder: 'عنوان القسم، مثل: قواعد اللغة العربية', sectionMarks: 'الدرجة', sectionHeading: 'عنوان القسم', moveDown: 'نقل إلى الأسفل', deleteTest: 'حذف الاختبار', confirmDeleteTest: 'هل تريد حذف هذا الاختبار وجميع أسئلته؟',
     readyExport: 'هل أنت مستعد للتصدير؟',
     paperHeader: 'ترويسة الورقة', paperNote: 'ملاحظة أسفل الترويسة', paperNotePlaceholder: 'ملاحظة: أجب عن خمسة أسئلة فقط', headerLeft: 'اليسار', headerCenter: 'الوسط', headerRight: 'اليمين',
     headerLogo: 'شعار المدرسة', addLogo: 'أضف شعاراً آخر', chooseLogo: 'اختر صورة', noLogoSelected: 'لم يتم اختيار صورة', logoSelected: 'تم اختيار صورة', logoSize: 'حجم الشعار (مم)', logoPosition: 'موضع الشعار', logoLeft: 'اليسار', logoCenter: 'الوسط', logoRight: 'اليمين', removeLogo: 'حذف الشعار',
@@ -714,6 +722,10 @@ function loadTests() {
       fontSize: test.fontSize === undefined ? LEGACY_FONT_SIZE : normalizeFontSize(test.fontSize),
       questionSeparator: normalizeQuestionSeparator(test.questionSeparator),
       marksStyle: normalizeMarksStyle(test.marksStyle),
+      questionLabel: test.questionLabel === 'slash' ? 'slash' : 'colon',
+      subLetters: test.subLetters === 'arabic' ? 'arabic' : 'latin',
+      numerals: test.numerals === 'eastern' ? 'eastern' : 'western',
+      ...(test.listDefaults && typeof test.listDefaults === 'object' ? { listDefaults: test.listDefaults } : {}),
       paperNote: typeof test.paperNote === 'string' ? test.paperNote : '',
       answerSpace: test.answerSpace === true,
       answerSubquestions: test.answerSubquestions === true,
@@ -733,6 +745,8 @@ function loadTests() {
         id: typeof question.id === 'string' ? question.id : makeId(),
         text: typeof question.text === 'string' ? question.text : '',
         marks: normalizeMarks(question.marks),
+        section: question.section && typeof question.section.title === 'string'
+          ? { title: question.section.title, marks: normalizeMarks(question.section.marks) } : null,
         subquestions: Array.isArray(question.subquestions) ? question.subquestions
           .filter((subquestion) => subquestion && typeof subquestion === 'object')
           .map((subquestion) => ({
@@ -768,7 +782,7 @@ function normalizeMarksStyle(value) {
 function marksText(marks, selectedLanguage, style = normalizeMarksStyle(currentTest()?.marksStyle)) {
   const value = normalizeMarks(marks);
   if (!value) return '';
-  const number = String(value);
+  const number = localDigits(value);
   if (normalizeMarksStyle(style) === 'short') return selectedLanguage === 'ar' ? `${number} د` : `${number} M`;
   if (selectedLanguage !== 'ar') return value === 1 ? '1 mark' : `${number} marks`;
   if (value === 1) return 'درجة واحدة';
@@ -874,6 +888,15 @@ function renderMixedText(text, selectedLanguage = language, largeInlineMath = fa
     if (node.nodeType === Node.TEXT_NODE) return renderMathInText(node.textContent, largeInlineMath, mathOutput);
     if (node.nodeType !== Node.ELEMENT_NODE) return '';
     const tag = node.tagName.toLowerCase();
+    // A Quran quote: its exact text in the Mushaf font, never changed.
+    if (node.classList.contains('quran-verse')) return quranPaperMarkup(node.textContent);
+    if (node.classList.contains('poem')) {
+      const poem = readPoem(node);
+      if (!poem.lines.length) return '';
+      const inline = poemFollowsText(node);
+      // Text after a poem that started on a line of text goes on a new line under it.
+      return poemMarkup(poem, inline) + (inline && textFollowsPoem(node) ? '<br>' : '');
+    }
     const children = [...node.childNodes].map(renderNode).join('');
     if (tag === 'br') return '<br>';
     if (tag === 'strong' || tag === 'b') return `<strong>${children}</strong>`;
@@ -1034,7 +1057,7 @@ function renderMathMarkup(source, display, largeInlineMath = false, mathOutput =
     // embedded paper font without changing KaTeX's symbols/SVGs.
     markup = markup.replace(
       /<span class="mord([^\"]*)">([0-9.,]+)<\/span>/g,
-      '<span class="mord$1 pdf-number" style="font-family:\'Paper Serif\',serif !important;font-style:normal">$2</span>',
+      '<span class="mord$1 pdf-number" style="font-family:\'Paper Serif\',\'Paper Arabic\',serif !important;font-style:normal">$2</span>',
     );
   }
   if (!display) return markup;
@@ -1116,6 +1139,20 @@ function renderRichEditorMarkup(text, editor) {
     if (node.nodeType !== Node.ELEMENT_NODE) return;
     const tag = node.tagName.toLowerCase();
     if (tag === 'br') { parent.append(document.createElement('br')); return; }
+    if (node.classList.contains('poem') || node.classList.contains('poem-block')) {
+      const poem = node.classList.contains('poem-block') ? JSON.parse(node.dataset.poem || '{"lines":[]}') : readPoem(node);
+      if (poem.lines?.length) {
+        parent.append(createEditorPoem(poem, editor));
+        if (poemFollowsText(node) && textFollowsPoem(node)) parent.append(document.createElement('br'));
+        else parent.append(document.createTextNode('\u200B'));
+      }
+      return;
+    }
+    if (node.classList.contains('quran-verse')) {
+      const text = node.querySelector('.quran-text')?.textContent ?? node.textContent;
+      parent.append(createEditorQuran(node.dataset.ref, text));
+      return;
+    }
     if (tag === 'img') {
       const options = questionFigureOptions(node);
       if (options.src) parent.append(createEditorFigure(options, editor));
@@ -1156,6 +1193,8 @@ function renderRichEditorMarkup(text, editor) {
       ? (tag === 'b' ? 'strong' : tag === 'i' ? 'em' : tag === 'font' ? 'span' : tag)
       : null;
     if (!outputTag) {
+      // A <div>/<p> line after text keeps its line break before it, too.
+      if (['div', 'p'].includes(tag) && startsNewLine(node)) parent.append(document.createElement('br'));
       [...node.childNodes].forEach((child) => copyNode(child, parent));
       if (['div', 'p'].includes(tag) && node.nextElementSibling) parent.append(document.createElement('br'));
       return;
@@ -1200,8 +1239,8 @@ function applyMathFieldFontOverrides(field) {
   const style = document.createElement('style');
   style.dataset.testmakerMathFonts = '';
   style.textContent = `
-    .ML__mathit { font-family: "Paper Serif", serif !important; }
-    .ML__cmr { font-family: "Paper Serif", serif !important; }
+    .ML__mathit { font-family: "Paper Serif", "Paper Arabic", serif !important; }
+    .ML__cmr { font-family: "Paper Serif", "Paper Arabic", serif !important; }
   `;
   root.append(style);
 }
@@ -1425,11 +1464,24 @@ function removeQuestionEquation(field, editor) {
   syncTestFromEditors();
 }
 
+// A <div>/<p> line that follows inline content (text, bold…) on the line before it.
+function startsNewLine(node) {
+  let previous = node.previousSibling;
+  while (previous && previous.nodeType === Node.TEXT_NODE && !previous.textContent.replace(/[\u200B\s]/g, '')) previous = previous.previousSibling;
+  if (!previous) return false;
+  if (previous.nodeType === Node.TEXT_NODE) return true;
+  return previous.nodeType === Node.ELEMENT_NODE && !previous.matches('br, div, p, ol, ul, table, .poem-block');
+}
+
 function serializeRichEditor(editor) {
   const visit = (node) => {
     if (node.nodeType === Node.TEXT_NODE) return escapeHtml(removeKashida(node.textContent.replace(/\u200B/g, '')).replace(/\$/g, '\\$'));
     if (node.nodeType !== Node.ELEMENT_NODE) return '';
     if (node.classList.contains('question-equation-delete')) return '';
+    if (node.classList.contains('poem-block')) {
+      try { return poemSavedMarkup(JSON.parse(node.dataset.poem)); } catch { return ''; }
+    }
+    if (node.classList.contains('quran-verse')) return quranSavedMarkup(node.dataset.ref || '', node.querySelector('.quran-text')?.textContent || '');
     if (node.classList.contains('question-list-settings')) return '';
     if (node.classList.contains('question-table-settings')) return '';
     if (node.classList.contains('question-figure-wrap')) {
@@ -1484,7 +1536,9 @@ function serializeRichEditor(editor) {
       const color = sanitizeTextColor(tag === 'font' ? node.getAttribute('color') : node.style.color);
       return color ? `<span style="color:${color}">${content}</span>` : content;
     }
-    if (['div', 'p'].includes(tag)) return `${content}${node.nextElementSibling ? '<br>' : ''}`;
+    // Chrome puts each new line (Enter) in a <div>: text<div>line 2</div><div>line 3</div>.
+    // The line break before the first such <div> must be kept too.
+    if (['div', 'p'].includes(tag)) return `${startsNewLine(node) ? '<br>' : ''}${content}${node.nextElementSibling ? '<br>' : ''}`;
     return content;
   };
   return [...editor.childNodes].map(visit).join('').replace(/(?:<br>)+$/g, '').trim();
@@ -1501,7 +1555,44 @@ function letterForIndex(index) {
   return result;
 }
 
+// How questions, subquestions and numbers are written on a test's paper.
+function numberingFor(test) {
+  const arabic = testLanguage(test) === 'ar';
+  return {
+    slash: test?.questionLabel === 'slash',
+    arabicLetters: arabic && test?.subLetters === 'arabic',
+    eastern: arabic && test?.numerals === 'eastern',
+  };
+}
+// Set while a paper is built, so it uses that test's choices.
+let numberingOverride = null;
+const activeNumbering = () => numberingOverride || numberingFor(currentTest());
+const localDigits = (value) => (activeNumbering().eastern ? toArabicDigits(value) : String(value));
+
+// Arabic-Indic digits in a paper's text, outside tags, entities, formulas
+// (SVG / KaTeX) and pictures.
+function easternDigitsInMarkup(html) {
+  let skipDepth = 0;
+  let skipTag = '';
+  return html.replace(/(<\/?([a-zA-Z][\w-]*)[^>]*>)|([^<]+)/g, (whole, tag, name, text) => {
+    if (tag) {
+      const lower = name.toLowerCase();
+      const closing = tag.startsWith('</');
+      if (!skipDepth && !closing && (lower === 'svg' || /class="[^"]*\bkatex\b/.test(tag))) { skipTag = lower; skipDepth = 1; }
+      else if (skipDepth && lower === skipTag && !tag.endsWith('/>')) skipDepth += closing ? -1 : 1;
+      return whole;
+    }
+    if (skipDepth) return whole;
+    return text.replace(/(&#?\w+;)|[0-9]/g, (match, entity) => entity || toArabicDigits(match));
+  });
+}
+
+// أ ب ج د هـ و ز ح ط ي … (abjad order, as on Iraqi papers).
+const ABJAD_LETTERS = ['أ', 'ب', 'ج', 'د', 'ه\u200d', 'و', 'ز', 'ح', 'ط', 'ي', 'ك', 'ل', 'م', 'ن', 'س', 'ع', 'ف', 'ص', 'ق', 'ر', 'ش', 'ت', 'ث', 'خ', 'ذ', 'ض', 'ظ', 'غ'];
+
 function subquestionMarker(index, selectedLanguage = language) {
+  // Arabic letters: "أ)" typed right-to-left (the bracket shows on the letter's left).
+  if (selectedLanguage === 'ar' && activeNumbering().arabicLetters) return `\u2067${ABJAD_LETTERS[index % ABJAD_LETTERS.length]})\u2069`;
   const letter = letterForIndex(index);
   // Isolate the marker from surrounding Arabic/English text. Some Android PDF
   // renderers otherwise reorder the hyphen even when the element has dir="ltr".
@@ -1559,10 +1650,350 @@ function questionListMarker(index, markerType = 'number', markerStyle = 'dash', 
 }
 
 function questionPrefixMarkup(index, selectedLanguage = language) {
-  const number = index + 1;
-  return selectedLanguage === 'ar'
-    ? `س <bdi dir="ltr">:${number}</bdi>`
-    : `Q${number}:`;
+  const { slash } = activeNumbering();
+  const number = localDigits(index + 1);
+  if (selectedLanguage === 'ar') return slash ? `<bdi dir="rtl">س${number}/</bdi>` : `س <bdi dir="ltr">:${number}</bdi>`;
+  return slash ? `Q${number}/` : `Q${number}:`;
+}
+
+// A Quran quote in the editor: one locked piece (deleted whole, never edited).
+function createEditorQuran(ref, text) {
+  const wrap = document.createElement('span');
+  wrap.className = 'quran-verse';
+  wrap.contentEditable = 'false';
+  wrap.dir = 'rtl';
+  wrap.dataset.ref = ref || '';
+  const parsed = parseQuranRef(ref);
+  if (parsed) wrap.title = quranReference(parsed.surah, parsed.from, parsed.to, parsed.partial);
+  const open = document.createElement('span');
+  open.className = 'quran-bracket';
+  open.textContent = '\uFD3F';
+  const body = document.createElement('span');
+  body.className = 'quran-text';
+  body.innerHTML = quranTextMarkup(text);
+  const close = document.createElement('span');
+  close.className = 'quran-bracket';
+  close.textContent = '\uFD3E';
+  wrap.append(open, body, close);
+  return wrap;
+}
+
+function insertQuranIntoEditor(editor, ref, text) {
+  const range = restoreRichSelection(editor);
+  if (!range) return;
+  range.deleteContents();
+  const verse = createEditorQuran(ref, text);
+  // A space after it gives the caret somewhere to go.
+  const after = document.createTextNode('\u00a0');
+  range.insertNode(after);
+  range.insertNode(verse);
+  const caret = document.createRange();
+  caret.setStartAfter(after);
+  caret.collapse(true);
+  const selection = window.getSelection();
+  selection.removeAllRanges();
+  selection.addRange(caret);
+  richCaretRange = caret.cloneRange();
+  activeRichEditor = editor;
+  syncTestFromEditors();
+}
+
+// A poem in the editor: a locked block, drawn like on the paper; a tap opens it for editing.
+function createEditorPoem(poem, editor) {
+  const block = document.createElement('div');
+  block.className = 'poem-block';
+  block.contentEditable = 'false';
+  block.dir = 'rtl';
+  block.dataset.poem = JSON.stringify({ lines: poem.lines, poet: poem.poet || '' });
+  block.innerHTML = poemMarkup(poem);
+  block.title = translations[language].poemEdit;
+  block.addEventListener('click', () => openPoemDialog(editor, block));
+  // Laid out once it is on the screen (it needs its place, the real width and fonts).
+  const justify = () => {
+    if (!block.isConnected) return;
+    const inline = poemFollowsText(block);
+    block.classList.toggle('poem-block--inline', inline);
+    block.querySelector('.paper-poem')?.classList.toggle('paper-poem--inline', inline);
+    justifyPoems(block);
+  };
+  requestAnimationFrame(() => { justify(); document.fonts?.ready.then(justify); });
+  return block;
+}
+
+function openPoemDialog(editor, existingBlock = null) {
+  const strings = translations[language];
+  const poem = existingBlock ? JSON.parse(existingBlock.dataset.poem) : { lines: [['', '']], poet: '' };
+  const dialog = document.createElement('dialog');
+  dialog.className = 'tabular-list-dialog poem-dialog';
+  const form = document.createElement('form');
+  form.className = 'tabular-list-form';
+  form.dir = 'rtl';
+  const heading = document.createElement('strong');
+  heading.textContent = strings.poemTitle;
+  const rows = document.createElement('div');
+  rows.className = 'poem-rows';
+  const textInput = (placeholder, value) => {
+    const input = document.createElement('input');
+    input.type = 'text';
+    input.dir = 'rtl';
+    input.placeholder = placeholder;
+    input.value = value || '';
+    input.setAttribute('aria-label', placeholder);
+    return input;
+  };
+  const addRow = ([sadr, ajuz] = ['', ''], focus = false) => {
+    const row = document.createElement('div');
+    row.className = 'poem-row';
+    const number = document.createElement('span');
+    number.className = 'poem-row-number';
+    const sadrInput = textInput(strings.poemSadr, sadr);
+    sadrInput.className = 'poem-sadr-input';
+    const ajuzInput = textInput(strings.poemAjuz, ajuz);
+    ajuzInput.className = 'poem-ajuz-input';
+    const remove = document.createElement('button');
+    remove.type = 'button';
+    remove.className = 'poem-row-remove';
+    remove.title = strings.poemRemoveLine;
+    remove.setAttribute('aria-label', remove.title);
+    remove.append(icon('close', { size: 18 }));
+    remove.addEventListener('click', () => {
+      row.remove();
+      if (!rows.children.length) addRow();
+      renumber();
+    });
+    row.append(number, sadrInput, ajuzInput, remove);
+    rows.append(row);
+    renumber();
+    if (focus) sadrInput.focus();
+  };
+  const renumber = () => [...rows.children].forEach((row, index) => {
+    row.querySelector('.poem-row-number').textContent = toArabicDigits(index + 1);
+  });
+  poem.lines.forEach((line) => addRow(line));
+  const addLine = document.createElement('button');
+  addLine.type = 'button';
+  addLine.className = 'poem-add-line';
+  addLine.append(icon('plus', { size: 18 }), document.createTextNode(strings.poemAddLine));
+  addLine.addEventListener('click', () => addRow(['', ''], true));
+  const poet = textInput(strings.poemPoet, poem.poet);
+  poet.className = 'poem-poet-input';
+  const actions = document.createElement('div');
+  actions.className = 'tabular-list-actions';
+  if (existingBlock) {
+    const remove = document.createElement('button');
+    remove.type = 'button';
+    remove.className = 'poem-delete';
+    remove.textContent = strings.poemDelete;
+    remove.addEventListener('click', () => {
+      dialog.close();
+      existingBlock.remove();
+      syncTestFromEditors();
+    });
+    actions.append(remove);
+  }
+  const cancel = document.createElement('button');
+  cancel.type = 'button';
+  cancel.textContent = strings.cancel;
+  cancel.addEventListener('click', () => dialog.close());
+  const submit = document.createElement('button');
+  submit.type = 'submit';
+  submit.className = 'tabular-list-submit';
+  submit.textContent = existingBlock ? strings.insertList : strings.quranInsert;
+  actions.append(cancel, submit);
+  form.append(heading, rows, addLine, poet, actions);
+  dialog.append(form);
+  document.body.append(dialog);
+  form.addEventListener('submit', (event) => {
+    event.preventDefault();
+    const lines = [...rows.children].map((row) => [
+      row.querySelector('.poem-sadr-input').value.trim(),
+      row.querySelector('.poem-ajuz-input').value.trim(),
+    ]).filter(([sadr, ajuz]) => sadr || ajuz);
+    dialog.close();
+    if (!lines.length) return;
+    const result = { lines, poet: poet.value.trim() };
+    const block = createEditorPoem(result, editor);
+    if (existingBlock?.isConnected) {
+      existingBlock.replaceWith(block);
+      syncTestFromEditors();
+      return;
+    }
+    const range = restoreRichSelection(editor);
+    if (!range) return;
+    range.deleteContents();
+    const after = document.createTextNode('\u200B');
+    range.insertNode(after);
+    range.insertNode(block);
+    // A poem that starts on a line of text: what follows goes on a new line under it.
+    if (poemFollowsText(block)) block.after(document.createElement('br'));
+    const caret = document.createRange();
+    caret.setStartAfter(after);
+    caret.collapse(true);
+    const selection = window.getSelection();
+    selection.removeAllRanges();
+    selection.addRange(caret);
+    richCaretRange = caret.cloneRange();
+    activeRichEditor = editor;
+    syncTestFromEditors();
+  });
+  dialog.addEventListener('close', () => dialog.remove(), { once: true });
+  dialog.addEventListener('click', (event) => {
+    if (event.target === dialog) dialog.close();
+  });
+  dialog.showModal();
+  if (!existingBlock) rows.querySelector('.poem-sadr-input')?.focus();
+}
+
+let lastQuranChoice = { surah: 1, from: 1, to: 1 };
+function openQuranDialog(editor) {
+  const strings = translations[language];
+  const dialog = document.createElement('dialog');
+  dialog.className = 'tabular-list-dialog quran-dialog';
+  const form = document.createElement('form');
+  form.className = 'tabular-list-form';
+  const heading = document.createElement('strong');
+  heading.textContent = strings.quranTitle;
+  const field = (labelText, control) => {
+    const label = document.createElement('label');
+    label.className = 'tabular-list-field';
+    label.textContent = labelText;
+    label.append(control);
+    return label;
+  };
+  const surahSelect = document.createElement('select');
+  surahSelect.name = 'surah';
+  SURAHS.forEach(([name], index) => {
+    const option = document.createElement('option');
+    option.value = String(index + 1);
+    option.textContent = `${toArabicDigits(index + 1)}. ${name}`;
+    surahSelect.append(option);
+  });
+  const numberInput = (name) => {
+    const input = document.createElement('input');
+    input.type = 'number';
+    input.inputMode = 'numeric';
+    input.name = name;
+    input.min = '1';
+    input.step = '1';
+    input.required = true;
+    return input;
+  };
+  const fromInput = numberInput('from');
+  const toInput = numberInput('to');
+  const range = document.createElement('div');
+  range.className = 'quran-range';
+  range.append(field(strings.quranFrom, fromInput), field(strings.quranTo, toInput));
+  const preview = document.createElement('div');
+  preview.className = 'quran-preview';
+  preview.dir = 'rtl';
+  const partBar = document.createElement('div');
+  partBar.className = 'quran-part-bar';
+  const partHint = document.createElement('p');
+  partHint.className = 'quran-part-hint';
+  partHint.textContent = strings.quranPartHint;
+  const wholeButton = document.createElement('button');
+  wholeButton.type = 'button';
+  wholeButton.className = 'quran-whole-button';
+  wholeButton.textContent = strings.quranWhole;
+  wholeButton.hidden = true;
+  partBar.append(partHint, wholeButton);
+  const source = document.createElement('p');
+  source.className = 'quran-source';
+  source.textContent = strings.quranSource;
+  const actions = document.createElement('div');
+  actions.className = 'tabular-list-actions';
+  const cancel = document.createElement('button');
+  cancel.type = 'button';
+  cancel.textContent = strings.cancel;
+  cancel.addEventListener('click', () => dialog.close());
+  const submit = document.createElement('button');
+  submit.type = 'submit';
+  submit.className = 'tabular-list-submit';
+  submit.textContent = strings.quranInsert;
+  submit.disabled = true;
+  actions.append(cancel, submit);
+  form.append(heading, field(strings.quranSurah, surahSelect), range, preview, partBar, source, actions);
+  dialog.append(form);
+  document.body.append(dialog);
+
+  let verses = null;
+  let words = [];
+  // The chosen words (indexes into `words`); null = the whole verses.
+  let part = null;
+  const current = () => {
+    const surah = Number(surahSelect.value);
+    const count = SURAHS[surah - 1][2];
+    const from = Math.max(1, Math.min(count, Number.parseInt(fromInput.value, 10) || 1));
+    const to = Math.max(from, Math.min(count, Number.parseInt(toInput.value, 10) || from));
+    return { surah, from, to, count };
+  };
+  const refresh = () => {
+    const { surah, from, to, count } = current();
+    fromInput.max = String(count);
+    toInput.max = String(count);
+    toInput.min = String(from);
+    if (!verses) return;
+    words = verseWords(verses, surah, from, to);
+    part = null;
+    drawPreview();
+  };
+  // The preview: every word can be tapped to choose part of the verses.
+  const drawPreview = () => {
+    const chosen = (index) => part && index >= part.start && index <= part.end;
+    const pieces = words.map((word, index) => {
+      const number = word.last ? ` <span class="quran-number">${escapeHtml(toArabicDigits(word.verse))}</span>` : '';
+      return `<span class="quran-keep"><span class="quran-word${chosen(index) ? ' is-chosen' : ''}${part && part.start === part.end && part.start === index && part.open ? ' is-first' : ''}" data-index="${index}">${escapeHtml(word.text)}</span>${number}</span>`;
+    });
+    preview.innerHTML = `<span class="paper-quran" dir="rtl"><span class="quran-bracket">\uFD3F</span><span class="quran-text">${pieces.join(' ')}</span><span class="quran-bracket">\uFD3E</span></span>`;
+    preview.classList.toggle('has-part', Boolean(part));
+    wholeButton.hidden = !part;
+    submit.textContent = part ? strings.quranInsertPart : strings.quranInsert;
+    submit.disabled = !words.length;
+  };
+  preview.addEventListener('click', (event) => {
+    const word = event.target.closest('.quran-word');
+    if (!word) return;
+    const index = Number(word.dataset.index);
+    if (!part || !part.open) part = { start: index, end: index, open: true }; // first word (or start again)
+    else part = { start: Math.min(part.start, index), end: Math.max(part.start, index), open: false }; // last word
+    drawPreview();
+  });
+  wholeButton.addEventListener('click', () => { part = null; drawPreview(); });
+  surahSelect.addEventListener('change', () => {
+    fromInput.value = '1';
+    toInput.value = '1';
+    refresh();
+  });
+  fromInput.addEventListener('input', () => {
+    if ((Number.parseInt(toInput.value, 10) || 0) < (Number.parseInt(fromInput.value, 10) || 0)) toInput.value = fromInput.value;
+    refresh();
+  });
+  toInput.addEventListener('input', refresh);
+  surahSelect.value = String(lastQuranChoice.surah);
+  fromInput.value = String(lastQuranChoice.from);
+  toInput.value = String(lastQuranChoice.to);
+  preview.textContent = strings.quranLoading;
+  loadQuran()
+    .then((loaded) => { verses = loaded; refresh(); })
+    .catch(() => { preview.textContent = strings.quranLoadFailed; });
+
+  form.addEventListener('submit', (event) => {
+    event.preventDefault();
+    if (!verses) return;
+    const { surah, from, to } = current();
+    const whole = !part || (part.start === 0 && part.end === words.length - 1);
+    const text = whole ? quoteWords(words) : quoteWords(words, part.start, part.end);
+    if (!text) return;
+    lastQuranChoice = { surah, from, to };
+    dialog.close();
+    insertQuranIntoEditor(editor, `${surah}:${from}-${to}${whole ? '' : `/w${part.start}-${part.end}`}`, text);
+  });
+  dialog.addEventListener('close', () => dialog.remove(), { once: true });
+  dialog.addEventListener('click', (event) => {
+    if (event.target === dialog) dialog.close();
+  });
+  dialog.showModal();
+  surahSelect.focus();
 }
 
 function createEditable(source, className, ariaLabel) {
@@ -2305,7 +2736,7 @@ function askTestName({ value = '', submitLabel, title } = {}) {
 async function createTest() {
   const title = await askTestName({ title: translations[language].makeTest });
   if (!title) return;
-  const test = { id: makeId(), title, language, lineSpacing: 1, fontSize: DEFAULT_FONT_SIZE, questionSeparator: 'none', marksStyle: 'full', paperNote: '', answerSpace: false, answerSubquestions: false, header: { left: '', center: '', right: '', logos: [] }, footerPieces: [], updatedAt: new Date().toISOString(), questions: [] };
+  const test = { id: makeId(), title, language, lineSpacing: 1, fontSize: DEFAULT_FONT_SIZE, questionSeparator: 'none', marksStyle: 'full', questionLabel: 'colon', subLetters: 'latin', numerals: 'western', paperNote: '', answerSpace: false, answerSubquestions: false, header: { left: '', center: '', right: '', logos: [] }, footerPieces: [], updatedAt: new Date().toISOString(), questions: [] };
   tests.unshift(test);
   persistTests();
   openTest(test.id);
@@ -2338,6 +2769,10 @@ async function openTest(testId) {
   fontSizeInput.value = String(normalizeFontSize(test.fontSize));
   questionSeparatorInput.value = normalizeQuestionSeparator(test.questionSeparator);
   marksStyleInput.value = normalizeMarksStyle(test.marksStyle);
+  questionLabelInput.value = test.questionLabel === 'slash' ? 'slash' : 'colon';
+  subLettersInput.value = test.subLetters === 'arabic' ? 'arabic' : 'latin';
+  numeralsInput.value = test.numerals === 'eastern' ? 'eastern' : 'western';
+  syncArabicOnlyFields(test);
   paperNoteInput.value = test.paperNote || '';
   syncPrintControls(test);
   paperNoteInput.dir = testLanguage(test) === 'ar' ? 'rtl' : 'ltr';
@@ -2711,10 +3146,46 @@ function createQuestionCard(question, index, total, selectedLanguage = testLangu
   addSub.append(icon('plus', { size: 18 }), addSubLabel);
   addSub.addEventListener('click', () => addSubquestion(question.id));
 
-  card.append(header, ...(splitNote ? [splitNote] : []), body, createQuestionToolbar(card), addSub);
+  card.append(...(question.section ? [createSectionEditor(question, selectedLanguage)] : []), header, ...(splitNote ? [splitNote] : []), body, createQuestionToolbar(card), addSub);
   card.addEventListener('focusin', () => setActiveQuestionCard(card));
   card.addEventListener('pointerdown', () => setActiveQuestionCard(card));
   return card;
+}
+
+// The section heading printed before this question (title + optional marks).
+function createSectionEditor(question, selectedLanguage) {
+  const row = document.createElement('div');
+  row.className = 'question-section-editor';
+  row.dir = selectedLanguage === 'ar' ? 'rtl' : 'ltr';
+  const title = document.createElement('input');
+  title.type = 'text';
+  title.className = 'section-title-input';
+  title.value = question.section.title || '';
+  title.placeholder = translations[language].sectionTitlePlaceholder;
+  title.setAttribute('aria-label', translations[language].sectionHeading);
+  const marks = document.createElement('input');
+  marks.type = 'number';
+  marks.inputMode = 'decimal';
+  marks.min = '0';
+  marks.className = 'section-marks-input';
+  marks.value = question.section.marks ?? '';
+  marks.placeholder = translations[language].sectionMarks;
+  marks.setAttribute('aria-label', translations[language].sectionMarks);
+  const remove = document.createElement('button');
+  remove.type = 'button';
+  remove.className = 'section-remove-button';
+  remove.title = translations[language].removeSection;
+  remove.setAttribute('aria-label', remove.title);
+  remove.append(icon('close', { size: 18 }));
+  const save = () => {
+    question.section = { title: title.value, marks: normalizeMarks(marks.value) };
+    updateCurrentTestTimestamp();
+  };
+  title.addEventListener('input', save);
+  marks.addEventListener('input', save);
+  remove.addEventListener('click', () => handleQuestionAction(question.id, 'section'));
+  row.append(icon('heading', { size: 18 }), title, marks, remove);
+  return row;
 }
 
 function createQuestionToolbar(card) {
@@ -2756,6 +3227,12 @@ function createQuestionToolbar(card) {
     if (!editor) return;
     activeRichEditor = editor;
     insertEquationIntoQuestion(true);
+  });
+  makeButton('quran', translations[language].toolQuran, 'quran', (editor) => {
+    if (editor) openQuranDialog(editor);
+  });
+  makeButton('poem', translations[language].toolPoem, 'poem', (editor) => {
+    if (editor) openPoemDialog(editor);
   });
   divider();
   makeButton('list', translations[language].toolList, 'list', (editor) => {
@@ -3567,9 +4044,9 @@ function showTabularListDialog(card, editor, existingList) {
     ? [['dash', strings.listAlphaDash], ['dot', strings.listAlphaDot], ['close-paren', strings.listAlphaCloseParen], ['wrapped', strings.listAlphaWrapped]]
     : [['dash', strings.listDash], ['dot', strings.listDot], ['close-paren', strings.listCloseParen], ['wrapped', strings.listWrapped]];
   const initialMarkerType = isAlphaType(initialType) ? 'alpha' : 'number';
-  const { label: styleLabel, select: styleSelect } = makeSelectField('markerStyle', strings.listMarkerStyle, getStyleOptions(initialType), normalizeListMarkerStyle(existingList?.dataset.markerStyle, initialMarkerType));
+  const { label: styleLabel, select: styleSelect } = makeSelectField('markerStyle', strings.listMarkerStyle, getStyleOptions(initialType), normalizeListMarkerStyle(existingList ? existingList.dataset.markerStyle : listDefaults().markerStyle, initialMarkerType));
   const languageOptions = [['en', strings.listEnglish], ['ar', strings.listArabic]];
-  const { label: languageLabel, select: languageSelect } = makeSelectField('markerLanguage', strings.listMarkerLanguage, languageOptions, existingList?.dataset.markerLanguage || DEFAULT_LIST_MARKER_LANGUAGE);
+  const { label: languageLabel, select: languageSelect } = makeSelectField('markerLanguage', strings.listMarkerLanguage, languageOptions, existingList?.dataset.markerLanguage || listDefaults().markerLanguage);
   const actions = document.createElement('div');
   actions.className = 'tabular-list-actions';
   const cancel = document.createElement('button');
@@ -3612,6 +4089,9 @@ function showTabularListDialog(card, editor, existingList) {
     const tabular = startsTabular(selectedType);
     const markerType = isAlphaType(selectedType) ? 'alpha' : 'number';
     dialog.close();
+    // Lists added after this one use the same numbering.
+    // (A new tabular list has no type choice, so the remembered type stays.)
+    rememberListDefaults(existingList ? markerType : listDefaults().markerType, styleSelect.value, languageSelect.value);
     if (existingList?.isConnected) {
       existingList.dataset.markerType = markerType;
       existingList.dataset.markerStyle = styleSelect.value;
@@ -3671,6 +4151,23 @@ function applyRichFormat(editor, command, value = null) {
   syncTestFromEditors();
 }
 
+// The numbering last chosen in a test's list settings; new lists in that test start with it.
+function listDefaults(test = currentTest()) {
+  const saved = test?.listDefaults || {};
+  const markerType = saved.markerType === 'alpha' ? 'alpha' : 'number';
+  return {
+    markerType,
+    markerStyle: normalizeListMarkerStyle(saved.markerStyle, markerType),
+    markerLanguage: saved.markerLanguage === 'ar' || saved.markerLanguage === 'en' ? saved.markerLanguage : DEFAULT_LIST_MARKER_LANGUAGE,
+  };
+}
+function rememberListDefaults(markerType, markerStyle, markerLanguage) {
+  const test = currentTest();
+  if (!test) return;
+  test.listDefaults = { markerType, markerStyle: normalizeListMarkerStyle(markerStyle, markerType), markerLanguage };
+  updateCurrentTestTimestamp();
+}
+
 function insertNumberedList(editor, requestedMarkerType = 'number') {
   const range = restoreRichSelection(editor);
   if (!range) return;
@@ -3693,9 +4190,10 @@ function insertNumberedList(editor, requestedMarkerType = 'number') {
       existingItem = [...existingList.children].filter((node) => node.tagName === 'LI').at(-1) || null;
     }
   }
+  const defaults = listDefaults();
   const markerTypeToInsert = requestedMarkerType || (existingList
     ? (existingList.dataset.markerType === 'alpha' || existingList.classList.contains('question-alpha-list') ? 'alpha' : 'number')
-    : 'number');
+    : defaults.markerType);
   let item;
   if (existingList && existingItem) {
     existingList.classList.add('question-numbered-list--editable');
@@ -3719,8 +4217,8 @@ function insertNumberedList(editor, requestedMarkerType = 'number') {
     list.className = `question-numbered-list question-numbered-list--editable${markerTypeToInsert === 'alpha' ? ' question-alpha-list' : ''}`;
     list.dir = testLanguage() === 'ar' ? 'rtl' : 'ltr';
     list.dataset.markerType = markerTypeToInsert;
-    list.dataset.markerStyle = 'dash';
-    list.dataset.markerLanguage = DEFAULT_LIST_MARKER_LANGUAGE;
+    list.dataset.markerStyle = normalizeListMarkerStyle(defaults.markerStyle, markerTypeToInsert);
+    list.dataset.markerLanguage = defaults.markerLanguage;
     item = document.createElement('li');
     const marker = document.createElement('bdi');
     marker.className = 'question-list-marker';
@@ -3857,6 +4355,7 @@ function createQuestionMenu(questionId, index, total) {
     makeAction('up', 'up', translations[language].moveUp, index === 0),
     makeAction('down', 'down', translations[language].moveDown, index === total - 1),
     makeAction('duplicate', 'copy', translations[language].duplicate),
+    makeAction('section', 'heading', currentTest()?.questions.find((item) => item.id === questionId)?.section ? translations[language].removeSection : translations[language].addSection),
     makeAction('delete', 'delete', translations[language].deleteQuestion),
   );
   menu.append(summary, actions);
@@ -3894,6 +4393,14 @@ function handleQuestionAction(questionId, action) {
         if (currentTestId === testId) renderQuestionCards();
       },
     });
+  } else if (action === 'section') {
+    const question = test.questions[index];
+    question.section = question.section ? null : { title: '', marks: null };
+    activeQuestionId = question.id;
+    updateCurrentTestTimestamp();
+    renderQuestionCards();
+    if (question.section) questionList.querySelector(`[data-question-id="${CSS.escape(question.id)}"] .section-title-input`)?.focus();
+    return;
   } else if (action === 'duplicate') {
     const copy = JSON.parse(JSON.stringify(test.questions[index]));
     copy.id = makeId();
@@ -4017,7 +4524,7 @@ function insertEquationIntoQuestion(displayMode) {
 }
 
 const embeddedFontCache = new Map();
-// Arabic letters (and the joiners between them) come from Amiri.
+// Arabic letters (and the joiners between them) come from Simplified Arabic.
 const ARABIC_UNICODE_RANGE = 'U+0600-06FF, U+0750-077F, U+0870-08FF, U+200C-200D, U+FB50-FDFF, U+FE70-FEFF';
 
 function getEmbeddedFont(filename, mimeType) {
@@ -4076,8 +4583,17 @@ function paperQuestionSection(question, index, subquestionEntries, part, selecte
   return `<section class="${sectionClass} paper-question--with-figure${far}" dir="${textDirection}">${column(before)}<div class="paper-question-body">${main}${trailingSubquestions}</div>${column(after)}${marks}</section>`;
 }
 
+// A section heading ("قواعد اللغة العربية: (٥٠ درجة)") before a question.
+function paperSectionHeading(question, selectedLanguage, marksStyle) {
+  const title = question.section?.title?.trim();
+  if (!title && !question.section?.marks) return '';
+  const dir = selectedLanguage === 'ar' ? 'rtl' : 'ltr';
+  const marks = question.section.marks ? ` <span class="paper-section-marks">(${escapeHtml(marksText(question.section.marks, selectedLanguage, marksStyle))})</span>` : '';
+  return `<div class="paper-section-heading" dir="${dir}">${title ? `<span class="paper-section-title">${escapeHtml(title)}${/[:：]$/.test(title) ? '' : ':'}</span>` : ''}${marks}</div>`;
+}
+
 function paperQuestionsMarkup(questions, selectedLanguage, mathOutput = 'html', marksStyle = 'full', splitSubquestions = false) {
-  return questions.map((question, index) => {
+  return questions.map((question, index) => paperSectionHeading(question, selectedLanguage, marksStyle) + (() => {
     const entries = (question.subquestions || []).map((subquestion, subIndex) => ({ subquestion, index: subIndex }));
     if (!splitSubquestions || !entries.length) return paperQuestionSection(question, index, entries, {}, selectedLanguage, mathOutput, marksStyle);
     // Each subquestion becomes its own question ("Q1: A-", "Q1: B-", ...). No text
@@ -4086,7 +4602,7 @@ function paperQuestionsMarkup(questions, selectedLanguage, mathOutput = 'html', 
       { ...question, text: '', marks: part === 0 ? question.marks : null },
       index, [entry], { continued: part > 0, hasNext: part < entries.length - 1 }, selectedLanguage, mathOutput, marksStyle,
     )).join('');
-  }).join('');
+  })()).join('');
 }
 
 let katexPdfCss = null;
@@ -4109,16 +4625,20 @@ function getKatexPdfCss() {
 
 async function makePaperHtml(title, questions, selectedLanguage, header = {}, footerPieces = [], repeatCount = 1, lineSpacing = 1, questionSeparator = 'none', marksStyle = 'full', paperNote = '', answerOptions = {}, fontSize = DEFAULT_FONT_SIZE) {
   await loadMath().catch((error) => console.warn('Math engine failed, using KaTeX', error));
-  // The paper font (Termes for Latin, Amiri for Arabic), carried inside the page.
+  // The paper font (Termes for Latin, Simplified Arabic for Arabic), carried inside the page.
   const PAPER_FONT_FILES = [
     ['texgyretermes-regular.otf', 400, 'normal'], ['texgyretermes-bold.otf', 700, 'normal'],
     ['texgyretermes-italic.otf', 400, 'italic'], ['texgyretermes-bolditalic.otf', 700, 'italic'],
-    ['amiri-regular.ttf', 400, 'normal', true], ['amiri-bold.ttf', 700, 'normal', true],
-    ['amiri-italic.ttf', 400, 'italic', true], ['amiri-bolditalic.ttf', 700, 'italic', true],
+    // One Arabic file: Chrome makes its bold and italic.
+    ['simplified-arabic.ttf', 400, 'normal', true],
+    // Quran quotes (the Madinah Mushaf font).
+    ['kfgqpc-hafs.otf', 400, 'normal', 'quran'],
   ];
   const fontData = await Promise.all(PAPER_FONT_FILES.map(([file]) => getEmbeddedFont(file, file.endsWith('.otf') ? 'font/otf' : 'font/ttf')));
   const paperFonts = PAPER_FONT_FILES.map(([file, weight, style, arabic], index) =>
-    `@font-face { font-family: "Paper Serif"; src: url(${fontData[index]}) format("${file.endsWith('.otf') ? 'opentype' : 'truetype'}"); font-weight: ${weight}; font-style: ${style};${arabic ? ` unicode-range: ${ARABIC_UNICODE_RANGE};` : ''} }`).join('\n');
+    (arabic === 'quran'
+      ? `@font-face { font-family: "Quran Hafs"; src: url(${fontData[index]}) format("opentype"); font-weight: 400; font-style: normal; }`
+      : `@font-face { font-family: "${arabic ? 'Paper Arabic' : 'Paper Serif'}"; src: url(${fontData[index]}) format("${file.endsWith('.otf') ? 'opentype' : 'truetype'}"); font-weight: ${weight}; font-style: ${style};${arabic ? ` unicode-range: ${ARABIC_UNICODE_RANGE};` : ''} }`)).join('\n');
 
   const headerValues = {
     left: String(header.left || '').trim(),
@@ -4142,7 +4662,9 @@ async function makePaperHtml(title, questions, selectedLanguage, header = {}, fo
     : '';
   const safeRepeatCount = Math.max(1, Math.min(12, Number.parseInt(repeatCount, 10) || 1));
   // One tatweel between joined Arabic letters (see arabic-text.js).
-  const copyMarkup = addKashida(`<div class="paper-copy" dir="ltr" style="font-size:${normalizeFontSize(fontSize)}pt;line-height:${lineHeightFor(lineSpacing, selectedLanguage)};--extra-space:${(normalizeLineSpacing(lineSpacing) - 1).toFixed(2)}em"><main class="paper-content" data-separator="${normalizeQuestionSeparator(questionSeparator)}" dir="${selectedLanguage === 'ar' ? 'rtl' : 'ltr'}">${headerMarkup}${noteMarkup}${paperQuestionsMarkup(questions, selectedLanguage, 'html', marksStyle, Boolean(answerOptions.splitSubquestions))}</main>${footerMarkup}</div>`);
+  const copyMarkupRaw = addKashida(`<div class="paper-copy" dir="ltr" style="font-size:${normalizeFontSize(fontSize)}pt;line-height:${lineHeightFor(lineSpacing, selectedLanguage)};--extra-space:${(normalizeLineSpacing(lineSpacing) - 1).toFixed(2)}em"><main class="paper-content" data-separator="${normalizeQuestionSeparator(questionSeparator)}" dir="${selectedLanguage === 'ar' ? 'rtl' : 'ltr'}">${headerMarkup}${noteMarkup}${paperQuestionsMarkup(questions, selectedLanguage, 'html', marksStyle, Boolean(answerOptions.splitSubquestions))}</main>${footerMarkup}</div>`);
+  // Arabic-Indic digits on the paper when the test asks for them.
+  const copyMarkup = activeNumbering().eastern ? easternDigitsInMarkup(copyMarkupRaw) : copyMarkupRaw;
   const paperBodyMarkup = safeRepeatCount > 1
     ? `<div class="paper-stack" data-repeat-count="${safeRepeatCount}">${Array.from({ length: safeRepeatCount }, () => `<div class="paper-copy-slot">${copyMarkup}</div>`).join('')}</div><script>(function(){const stack=document.querySelector('.paper-stack');if(!stack)return;const slots=[...stack.querySelectorAll('.paper-copy-slot')];// Copies have a fixed width in mm (see CSS), so their height does not depend// on how wide the PDF generator's WebView happens to be when this runs.const fit=()=>{  const copies=slots.map((slot)=>slot.querySelector('.paper-copy'));  if(!copies[0])return;  for(const copy of copies){copy.style.transform='none';}  for(const slot of slots){slot.style.height='auto';}  const available=stack.getBoundingClientRect().height;  const natural=copies[0].getBoundingClientRect().height;  if(!available||!natural)return;  const scale=Math.min(1,available/(natural*slots.length));  slots.forEach((slot,index)=>{    const copy=copies[index];    slot.style.height=(copy.getBoundingClientRect().height*scale)+'px';    copy.style.transform='scale('+scale+')';  });};fit();if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>requestAnimationFrame(fit));window.addEventListener('load',fit);window.addEventListener('resize',fit);window.addEventListener('beforeprint',fit);if(window.matchMedia){const print=window.matchMedia('print');if(print.addEventListener)print.addEventListener('change',fit);}})();</script>`
     : copyMarkup;
@@ -4164,7 +4686,7 @@ async function makePaperHtml(title, questions, selectedLanguage, header = {}, fo
     /* Extra room beside inline math, on top of the space there. */
     .math-gap { display: inline-block; width: .25em; }
     .paper-math--error { font-family: monospace; font-size: .85em; color: #8a2b20; }` : getKatexPdfCss()}
-    body { display: flex; min-height: 282mm; flex-direction: column; margin: 0; padding-inline: 3mm; color: #20231f; font-family: "Paper Serif", serif; font-size: 14pt; line-height: 1.7; direction: ltr; }
+    body { display: flex; min-height: 282mm; flex-direction: column; margin: 0; padding-inline: 3mm; color: #20231f; font-family: "Paper Serif", "Paper Arabic", serif; font-size: 14pt; line-height: 1.7; direction: ltr; }
     .paper-copy { display: flex; min-height: 282mm; flex-direction: column; }
     /* A4 is 210mm wide; minus 2 x 10mm page margin and 2 x 3mm body padding = 184mm. */
     .paper-stack { display: flex; width: 184mm; height: 282mm; flex-direction: column; overflow: hidden; }
@@ -4176,9 +4698,9 @@ async function makePaperHtml(title, questions, selectedLanguage, header = {}, fo
     .katex { direction: ltr; unicode-bidi: isolate; font-size: 1em !important; text-indent: 0; }
     /* Keep letters and numbers in the paper font while KaTeX continues to
        provide Computer Modern for operators, relations, radicals, and SVGs. */
-    .katex .mathnormal, .katex .mathit { font-family: "Paper Serif", serif !important; font-style: italic; }
-    body .katex .mathrm, body .katex span.pdf-number { font-family: "Paper Serif", serif !important; font-style: normal; }
-    body .katex .sqrt .mord[style*="padding-left"] { font-family: "Paper Serif", serif !important; }
+    .katex .mathnormal, .katex .mathit { font-family: "Paper Serif", "Paper Arabic", serif !important; font-style: italic; }
+    body .katex .mathrm, body .katex span.pdf-number { font-family: "Paper Serif", "Paper Arabic", serif !important; font-style: normal; }
+    body .katex .sqrt .mord[style*="padding-left"] { font-family: "Paper Serif", "Paper Arabic", serif !important; }
     .katex-display { margin: 0; }
     .paper-header { display: grid; width: 100%; min-width: 0; max-width: 100%; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: end; margin: 0 0 8mm; font-size: 14pt; }
     .paper-header > div { display: flex; min-width: 0; flex-direction: column; justify-content: flex-end; overflow-wrap: anywhere; }
@@ -4199,6 +4721,23 @@ async function makePaperHtml(title, questions, selectedLanguage, header = {}, fo
     .paper-content[data-separator="solid"] .paper-question + .paper-question,
     .paper-content[data-separator="dashed"] .paper-question + .paper-question { padding-top: calc(2mm + var(--extra-space, 0em)); border-top: 1px solid #8a8f8b; }
     .paper-content[data-separator="dashed"] .paper-question + .paper-question { border-top-style: dashed; }
+    ${POEM_CSS}
+    /* Quran quotes: the Mushaf font, a little larger than the text, never bold or stretched. */
+    .paper-quran { font-weight: 400; font-style: normal; text-decoration: none; white-space: normal; }
+    /* Tall enough for the Mushaf's stacked marks, so wrapped lines never touch. */
+    .paper-quran .quran-text { font-family: "Quran Hafs", "Paper Arabic", serif; font-size: 1.22em; line-height: 1.95; font-weight: 400; }
+    .paper-quran .quran-keep { white-space: nowrap; }
+    .paper-quran .quran-bracket { font-family: "Paper Arabic", serif; font-weight: 400; padding-inline: .08em; }
+    /* Section headings: bold, the title underlined, marks beside it. */
+    .paper-section-heading { margin: calc(.5em + var(--extra-space, 0em) / 2) 0 calc(.25em + var(--extra-space, 0em) / 2); font-weight: 700; text-align: start; break-after: avoid; }
+    .paper-section-title { text-decoration: underline; }
+    /* Underlines go below the whole word (under ع ي ق ة …), as one unbroken line. */
+    body { text-underline-position: under; text-underline-offset: .06em; text-decoration-skip-ink: none; }
+    .paper-section-marks { font-weight: 700; }
+    .paper-content > .paper-section-heading:first-child, .paper-header + .paper-section-heading { margin-top: 0; }
+    .paper-content[data-separator="solid"] .paper-question + .paper-section-heading,
+    .paper-content[data-separator="dashed"] .paper-question + .paper-section-heading { padding-top: calc(2mm + var(--extra-space, 0em)); border-top: 1px solid #8a8f8b; }
+    .paper-content[data-separator="dashed"] .paper-question + .paper-section-heading { border-top-style: dashed; }
     /* Subquestions printed as separate questions: no rule or big gap between parts of one question. */
     .paper-question--has-next-part { margin-bottom: calc(var(--extra-space, 0em) / 2); }
     .paper-content[data-separator] .paper-question + .paper-question--continued { padding-top: 0; border-top: 0; }
@@ -4241,6 +4780,9 @@ async function makePaperHtml(title, questions, selectedLanguage, header = {}, fo
     .question-numbered-list > li > :first-child { min-width: 0; }
     .question-numbered-list > li > .katex-display-row { flex: 1 0 100%; min-width: 0; }
     .katex-display-row { position: relative; display: flex; width: 100%; min-height: 1em; align-items: center; justify-content: center; direction: ltr; }
+    /* Room above and below display math (as LaTeX leaves), so it never touches
+       the letters that hang below the line before it. */
+    .katex-display-row { margin-block: calc(.35em + var(--extra-space, 0em) / 2) calc(.25em + var(--extra-space, 0em) / 2); }
     .paper-question-text .katex { display: inline-block; max-width: 100%; white-space: normal; overflow-wrap: anywhere; direction: ltr; unicode-bidi: isolate; break-inside: avoid; font-size: 1em !important; }
     .paper-question-text .katex .base { white-space: normal; }
     .katex-display-formula { display: block; max-width: 100%; overflow: visible; text-align: center; }
@@ -4260,7 +4802,7 @@ async function makePaperHtml(title, questions, selectedLanguage, header = {}, fo
     .paper-subquestion--rtl { flex-direction: row-reverse; }
     .paper-subquestion > span { min-width: 0; flex: 1; }
     .paper-subquestion .katex-display-row { display: flex; width: 100%; }
-    .paper-subquestion strong { display: flex; width: 1.8em; flex: none; justify-content: flex-start; text-align: start; white-space: nowrap; }
+    .paper-subquestion > strong { display: flex; width: 1.8em; flex: none; justify-content: flex-start; text-align: start; white-space: nowrap; }
     .paper-subquestion bdi { display: inline-block; direction: ltr; unicode-bidi: isolate; white-space: nowrap; }
     .answer-line { height: 12mm; margin-top: 3mm; border-bottom: 1px solid #b8b8b8; }
     .paper-footer { display: grid; width: 100%; min-width: 0; max-width: 100%; grid-template-columns: repeat(var(--footer-count, 1), minmax(0, 1fr)); gap: 4mm; margin-top: auto; padding-top: 3mm; border-top: 1px solid #ddd; color: #555; font-size: 14pt; text-align: center; break-inside: avoid; }
@@ -4317,9 +4859,16 @@ async function paperHtmlForTest(test) {
   const answerOptions = { answerSpace: Boolean(test.answerSpace), splitSubquestions: Boolean(test.answerSubquestions) };
   // Answer space needs whole pages, so it never uses repeated copies.
   const repeatCount = answerOptions.answerSpace ? 1 : pdfRepeatCount();
-  const html = await makePaperHtml(test.title?.trim() || '', test.questions, testLanguage(test), test.header, test.footerPieces, repeatCount, test.lineSpacing, test.questionSeparator, normalizeMarksStyle(test.marksStyle), test.paperNote, answerOptions, normalizeFontSize(test.fontSize));
-  // Repeated copies are scaled to fit one page, so only a single copy is split into pages.
-  return repeatCount > 1 ? html : paginatePaperHtml(html, testLanguage(test), answerOptions);
+  // The paper is written with this test's numbering choices.
+  numberingOverride = numberingFor(test);
+  try {
+    const html = await makePaperHtml(test.title?.trim() || '', test.questions, testLanguage(test), test.header, test.footerPieces, repeatCount, test.lineSpacing, test.questionSeparator, normalizeMarksStyle(test.marksStyle), test.paperNote, answerOptions, normalizeFontSize(test.fontSize));
+    // Repeated copies are scaled to fit one page, so only a single copy is split into pages.
+    // (Page numbers also follow the test's digits, so this stays inside the try.)
+    return repeatCount > 1 ? html : await paginatePaperHtml(html, testLanguage(test), answerOptions);
+  } finally {
+    numberingOverride = null;
+  }
 }
 
 // Lay the paper out in a hidden A4-wide frame and split it into real pages there.
@@ -4340,7 +4889,10 @@ async function paginatePaperHtml(html, selectedLanguage, answerOptions = {}) {
     void doc.body.offsetHeight;
     await doc.fonts?.ready;
     await new Promise((resolve) => frame.contentWindow.requestAnimationFrame(() => resolve()));
-    if (!paginatePaperDocument(doc, selectedLanguage, answerOptions)) return html;
+    // Poems are stretched with kashida here, where the real paper fonts are measured.
+    const hasPoems = Boolean(doc.querySelector('.paper-poem'));
+    if (hasPoems) justifyPoems(doc);
+    if (!paginatePaperDocument(doc, selectedLanguage, answerOptions) && !hasPoems) return html;
     return `<!doctype html>\n${doc.documentElement.outerHTML}`;
   } catch (error) {
     console.warn('Could not split the paper into pages', error);
@@ -4469,7 +5021,11 @@ function paginatePaperDocument(doc, selectedLanguage, { answerSpace = false } = 
       return slot;
     };
     let slotsOnPage = 0;
+    let heading = null;
     for (const block of blocks) {
+      // A section heading goes into the next question's slot (same page).
+      if (block.classList.contains('paper-section-heading')) { heading = block; continue; }
+      if (heading) { block.prepend(heading); heading = null; }
       if (!block.matches('section.paper-question')) {
         current.content.append(block); // header and note
         continue;
@@ -4511,13 +5067,16 @@ function paginatePaperDocument(doc, selectedLanguage, { answerSpace = false } = 
     for (let block of blocks) {
       current.content.append(block);
       if (fits(current)) continue;
-      if (current.content.children.length > 1) {
+      // A section heading moves to the next page together with its question.
+      const heading = block.previousElementSibling?.classList.contains('paper-section-heading') ? block.previousElementSibling : null;
+      if (current.content.children.length > (heading ? 2 : 1)) {
         // Questions are kept whole when they fit on a page of their own. A question
         // taller than a whole page starts right here and continues on the next page.
         const tallerThanPage = block.getBoundingClientRect().height > current.content.clientHeight;
         const rest = tallerThanPage ? splitPaperNode(block, limitOf(current), doc) : null;
         current = newPage();
         if (rest) block = rest;
+        else if (heading) current.content.append(heading);
         current.content.append(block);
       }
       while (!fits(current)) {
@@ -4546,8 +5105,8 @@ function paginatePaperDocument(doc, selectedLanguage, { answerSpace = false } = 
       return;
     }
     entry.bar.querySelector('.paper-page-number').textContent = strings.pageOf
-      .replace('{current}', String(index + 1))
-      .replace('{total}', String(pages.length));
+      .replace('{current}', localDigits(index + 1))
+      .replace('{total}', localDigits(pages.length));
     if (index === pages.length - 1) entry.bar.querySelector('.paper-page-turn').remove();
   });
   if (answerSpace) {
@@ -4768,6 +5327,7 @@ testLanguageInput.addEventListener('change', () => {
     input.closest('.field').style.direction = direction;
   }
   updateCurrentTestTimestamp();
+  syncArabicOnlyFields();
   renderQuestionCards();
 });
 paperNoteInput.addEventListener('input', () => {
@@ -4776,6 +5336,24 @@ paperNoteInput.addEventListener('input', () => {
   test.paperNote = paperNoteInput.value;
   updateCurrentTestTimestamp();
 });
+// Arabic letters and Arabic-Indic digits only apply to Arabic tests.
+function syncArabicOnlyFields(test = currentTest()) {
+  for (const field of document.querySelectorAll('.arabic-only-field')) field.hidden = testLanguage(test) !== 'ar';
+}
+for (const [input, key, normalize] of [
+  [questionLabelInput, 'questionLabel', (v) => (v === 'slash' ? 'slash' : 'colon')],
+  [subLettersInput, 'subLetters', (v) => (v === 'arabic' ? 'arabic' : 'latin')],
+  [numeralsInput, 'numerals', (v) => (v === 'eastern' ? 'eastern' : 'western')],
+]) {
+  input.addEventListener('change', () => {
+    const test = currentTest();
+    if (!test) return;
+    syncTestFromEditors();
+    test[key] = normalize(input.value);
+    updateCurrentTestTimestamp();
+    renderQuestionCards();
+  });
+}
 marksStyleInput.addEventListener('change', () => {
   const test = currentTest();
   if (!test) return;

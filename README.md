@@ -22,7 +22,7 @@ a print-ready A4 PDF.
 ### Math typesetting
 - All math is set with MathJax 4 in **TeX Gyre Termes**, the Times math
   font that LaTeX's `newtx` uses, so formulas match the Termes text
-  (Amiri for Arabic).
+  (Simplified Arabic for Arabic).
 - Formulas are drawn as SVG shapes: they print the same on every phone and
   need no embedded math fonts.
 - The same font is used on the paper, in figure labels, in the editor, on the
@@ -149,14 +149,47 @@ release `v1.2` with the APK attached (needs the GitHub CLI, `gh auth login`).
 
 ## Fonts
 
-Everything on the paper, in the editor and in figures uses one font name,
-**Paper Serif**, made of two free fonts:
+Everything on the paper, in the editor and in figures uses two font names:
+**Paper Serif** for Latin letters and numbers, then **Paper Arabic** for Arabic.
 
 | Letters | Font | Licence |
 | --- | --- | --- |
 | Latin (English, numbers) | [TeX Gyre Termes](https://www.gust.org.pl/projects/e-foundry/tex-gyre) — the Times of LaTeX's `newtx` | GUST Font License |
-| Arabic | [Amiri](https://www.amirifont.org/) | SIL Open Font License 1.1 |
+| Arabic | Simplified Arabic (Monotype / Microsoft) | Proprietary — **not in this repository** |
 
 Formulas use TeX Gyre Termes Math (via MathJax), so text and math match.
-All font files are in `src/assets/fonts/` with their licences in
-`src/assets/fonts/LICENSES/`; they may be shipped inside the app.
+
+Simplified Arabic is a Windows font and may not be redistributed, so it is
+listed in `.gitignore`. To build the app, copy `simpo.ttf` from
+`C:\Windows\Fonts` (or your own licensed copy) to
+`src/assets/fonts/simplified-arabic.ttf`. Bold and italic Arabic are made
+by the browser from that one file.
+
+### Poems
+
+The **إدراج شعر** button inserts poem lines: for each line (بيت) its first
+half (صدر, right) and second half (عجز, left), plus an optional poet name.
+On the paper every half is stretched to the width of the longest one with
+kashida (ـ), so both columns have straight edges. Browsers cannot justify
+Arabic with kashida, so the app measures each half in the paper font and
+adds tatweels itself (`src/poem.js`, placement rules in `src/arabic-text.js`);
+they are only shown, never saved. Where two columns do not fit (a phone
+screen, beside a figure) each line is set on two rows.
+
+### Quran verses
+
+The **إدراج آية** button in the question toolbar inserts verses (pick the
+surah and the verse range). They are shown in the Madinah Mushaf font and
+saved as locked pieces of the question, so their text is never changed.
+
+- Font: **KFGQPC Uthmanic Script HAFS** by the King Fahd Glorious Quran
+  Printing Complex (http://fonts.qurancomplex.gov.sa), free to use, copy and
+  distribute, not to be sold or modified (`src/assets/fonts/LICENSES/KFGQPC-Hafs-LICENSE.txt`).
+- Text: **Tanzil Quran Text (Uthmani)**, (C) Tanzil Project,
+  [tanzil.net](https://tanzil.net), used verbatim
+  (`src/assets/quran/quran-uthmani.txt`, with its copyright notice).
+  Surah names from the Tanzil metadata (CC BY).
+
+The free fonts are in `src/assets/fonts/` with their licences in
+`src/assets/fonts/LICENSES/`. Amiri (SIL OFL) is still there, unused, as a
+free fallback.

@@ -12,7 +12,7 @@ export function loadFigureMath() {
       // Text in labels (numbers, units, Arabic) is measured, so its font must be ready.
       document.fonts?.load?.("18px 'Paper Serif'", 'x').catch(() => {}),
       document.fonts?.load?.("italic 18px 'Paper Serif'", 'x').catch(() => {}),
-      document.fonts?.load?.("18px 'Paper Serif'", 'ب').catch(() => {}),
+      document.fonts?.load?.("18px 'Paper Arabic'", 'ب').catch(() => {}),
     ]).then(([module]) => { engine = module; }).catch((error) => { loading = null; throw error; });
   }
   return loading;

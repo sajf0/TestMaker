@@ -4,7 +4,7 @@ import { loadFigureMath, mathLabelBox } from './figure-math.js';
 import { PART_GROUPS, PART_KINDS, PART_NAMES, partSvg, partPreviewSvg, partFlips, partLabelInside, blockCorners } from './physics-parts.js';
 import termesRegularUrl from './assets/fonts/texgyretermes-regular.otf?url';
 import termesItalicUrl from './assets/fonts/texgyretermes-italic.otf?url';
-import amiriRegularUrl from './assets/fonts/amiri-regular.ttf?url';
+import arabicFontUrl from './assets/fonts/simplified-arabic.ttf?url';
 // Figure editor: clean geometry figures and function graphs.
 // Figures are saved as shapes (small JSON) and turned into a PNG only when
 // they are inserted into a test or exported.
@@ -22,8 +22,8 @@ const MM_PER_UNIT = 8; // one grid unit on the paper
 // The test's font size (10-16pt) decides the label size; 12pt unless told otherwise.
 const PAPER_TEXT_PT = 12;
 const labelScaleFor = (textPt = PAPER_TEXT_PT) => ((textPt * 25.4 / 72) / (MM_PER_UNIT / EXPORT_PX_PER_UNIT)) / 18;
-// The paper font (Termes for Latin, Amiri for Arabic), shipped with the app.
-const FONT = "'Paper Serif', serif";
+// The paper font (Termes for Latin, Simplified Arabic for Arabic), shipped with the app.
+const FONT = "'Paper Serif', 'Paper Arabic', serif";
 const AUTO_LABELS_KEY = 'testmaker-figure-auto-labels';
 
 // Whether new points get the next letter (A, B, C…). Off unless the teacher turns it on.
@@ -49,10 +49,10 @@ function readAsDataUrl(url, type) {
 }
 function figureFontCss() {
   if (!embeddedFontCss) {
-    embeddedFontCss = Promise.all([readAsDataUrl(termesRegularUrl, 'font/otf'), readAsDataUrl(termesItalicUrl, 'font/otf'), readAsDataUrl(amiriRegularUrl, 'font/ttf')])
+    embeddedFontCss = Promise.all([readAsDataUrl(termesRegularUrl, 'font/otf'), readAsDataUrl(termesItalicUrl, 'font/otf'), readAsDataUrl(arabicFontUrl, 'font/ttf')])
       .then(([regular, italic, arabic]) => `@font-face{font-family:'Paper Serif';src:url(${regular}) format('opentype');font-weight:400;font-style:normal}`
         + `@font-face{font-family:'Paper Serif';src:url(${italic}) format('opentype');font-weight:400;font-style:italic}`
-        + `@font-face{font-family:'Paper Serif';src:url(${arabic}) format('truetype');font-weight:400;unicode-range:U+0600-06FF, U+0750-077F, U+0870-08FF, U+200C-200D, U+FB50-FDFF, U+FE70-FEFF}`)
+        + `@font-face{font-family:'Paper Arabic';src:url(${arabic}) format('truetype');font-weight:400;unicode-range:U+0600-06FF, U+0750-077F, U+0870-08FF, U+200C-200D, U+FB50-FDFF, U+FE70-FEFF}`)
       .catch((error) => { embeddedFontCss = null; throw error; });
   }
   return embeddedFontCss;

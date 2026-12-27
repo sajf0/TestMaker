@@ -8,19 +8,16 @@
 @import "@fontsource/ibm-plex-sans-arabic/latin-600.css";
 @import "@fontsource/ibm-plex-sans-arabic/latin-700.css";
 /* The paper font: Latin letters from TeX Gyre Termes (the Times of LaTeX's newtx),
-   Arabic letters from Amiri. Both are free fonts that can ship with the app. */
+   Arabic letters from Simplified Arabic (bold and italic are made by the browser). */
 @font-face { font-family: "Paper Serif"; src: url("./assets/fonts/texgyretermes-regular.otf") format("opentype"); font-weight: 400; font-style: normal; }
 @font-face { font-family: "Paper Serif"; src: url("./assets/fonts/texgyretermes-bold.otf") format("opentype"); font-weight: 700; font-style: normal; }
 @font-face { font-family: "Paper Serif"; src: url("./assets/fonts/texgyretermes-italic.otf") format("opentype"); font-weight: 400; font-style: italic; }
 @font-face { font-family: "Paper Serif"; src: url("./assets/fonts/texgyretermes-bolditalic.otf") format("opentype"); font-weight: 700; font-style: italic; }
-@font-face { font-family: "Paper Serif"; src: url("./assets/fonts/amiri-regular.ttf") format("truetype"); font-weight: 400; font-style: normal; unicode-range: U+0600-06FF, U+0750-077F, U+0870-08FF, U+200C-200D, U+FB50-FDFF, U+FE70-FEFF; }
-@font-face { font-family: "Paper Serif"; src: url("./assets/fonts/amiri-bold.ttf") format("truetype"); font-weight: 700; font-style: normal; unicode-range: U+0600-06FF, U+0750-077F, U+0870-08FF, U+200C-200D, U+FB50-FDFF, U+FE70-FEFF; }
-@font-face { font-family: "Paper Serif"; src: url("./assets/fonts/amiri-italic.ttf") format("truetype"); font-weight: 400; font-style: italic; unicode-range: U+0600-06FF, U+0750-077F, U+0870-08FF, U+200C-200D, U+FB50-FDFF, U+FE70-FEFF; }
-@font-face { font-family: "Paper Serif"; src: url("./assets/fonts/amiri-bolditalic.ttf") format("truetype"); font-weight: 700; font-style: italic; unicode-range: U+0600-06FF, U+0750-077F, U+0870-08FF, U+200C-200D, U+FB50-FDFF, U+FE70-FEFF; }
+@font-face { font-family: "Paper Arabic"; src: url("./assets/fonts/simplified-arabic.ttf") format("truetype"); font-weight: 400; font-style: normal; unicode-range: U+0600-06FF, U+0750-077F, U+0870-08FF, U+200C-200D, U+FB50-FDFF, U+FE70-FEFF; }
 @font-face { font-family: "Latin Modern Math"; src: url("./assets/fonts/latin-modern-math.otf") format("opentype"); font-weight: 400; font-style: normal; }
 
 /* ---------- Question editor content (looks like the printed paper) ---------- */
-.question-editor { min-height: 175px; padding: 12px 13px; color: var(--ink); background: #fcfcfb; border: 1px solid #e3e4de; border-radius: 10px; outline: none; resize: vertical; overflow: auto; font-family: "Paper Serif", serif; font-size: 14px; font-weight: 400; line-height: 1.7; white-space: pre-wrap; overflow-wrap: anywhere; }
+.question-editor { min-height: 175px; padding: 12px 13px; color: var(--ink); background: #fcfcfb; border: 1px solid #e3e4de; border-radius: 10px; outline: none; resize: vertical; overflow: auto; font-family: "Paper Serif", "Paper Arabic", serif; font-size: 14px; font-weight: 400; line-height: 1.7; white-space: pre-wrap; overflow-wrap: anywhere; }
 .question-editor:focus { border-color: #78a48e; box-shadow: 0 0 0 3px #397c621a; }
 .question-editor math-field.question-math { display: inline-block; width: auto; max-width: 100%; min-height: 0; margin-inline: .08em; padding: 0; border: 0; border-radius: 4px; vertical-align: middle; font-size: 1em; }
 .question-math-display { display: block; margin: 12px 0; text-align: center; }
@@ -83,7 +80,7 @@ html[dir="rtl"] .paper-logo-row > * { direction: rtl; }
 .question-menu-actions button { padding: 9px 10px; color: var(--ink); background: transparent; border: 0; border-radius: 6px; cursor: pointer; font-size: 12px; text-align: start; }
 .question-menu-actions button:hover:not(:disabled) { color: var(--green-dark); background: #f0f6f1; }
 .question-menu-actions button:disabled { color: #adb1aa; cursor: default; }
-.question-card-body { min-width: 0; color: var(--ink); font: 400 16px/1.5 "Paper Serif", serif; }
+.question-card-body { min-width: 0; color: var(--ink); font: 400 16px/1.5 "Paper Serif", "Paper Arabic", serif; text-underline-position: under; text-underline-offset: .06em; text-decoration-skip-ink: none; }
 .question-main-line { display: flex; min-width: 0; align-items: baseline; gap: .4em; }
 .question-prefix { flex: none; font-size: 1.05em; font-weight: 700; }
 .rich-question-editor { min-width: 0; min-height: 29px; flex: 1; outline: none; white-space: pre-wrap; overflow-wrap: break-word; word-break: normal; text-align: start; }
@@ -328,15 +325,15 @@ body.figure-editor-open { overflow: hidden; }
 .figure-prop-input { width: 92px; height: 34px; padding: 0 8px; color: var(--ink); background: #fcfcfb; border: 1px solid #dce3dc; border-radius: 8px; font: inherit; font-size: 14px; }
 .figure-prop-select { height: 34px; padding: 0 6px; color: var(--ink); background: #fcfcfb; border: 1px solid #dce3dc; border-radius: 8px; font: inherit; font-size: 13px; }
 .figure-prop-check { width: 18px; height: 18px; accent-color: var(--green); }
-.figure-prop-button { height: 34px; padding: 0 10px; color: var(--ink); background: #f3f6f3; border: 1px solid #dce3dc; border-radius: 8px; cursor: pointer; font-family: "Paper Serif", serif; font-size: 15px; font-style: italic; }
+.figure-prop-button { height: 34px; padding: 0 10px; color: var(--ink); background: #f3f6f3; border: 1px solid #dce3dc; border-radius: 8px; cursor: pointer; font-family: "Paper Serif", "Paper Arabic", serif; font-size: 15px; font-style: italic; }
 .figure-prop-delete { height: 34px; margin-inline-start: auto; padding: 0 12px; color: #9b3f36; background: #fff5f3; border: 1px solid #f0d6d1; border-radius: 8px; cursor: pointer; font: inherit; font-size: 13px; font-weight: 700; }
 .figure-tools { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 4px; padding: 6px; background: #fff; border-top: 1px solid var(--line); }
 .figure-tool { display: flex; min-width: 0; flex-direction: column; align-items: center; gap: 2px; padding: 6px 2px; color: #4d5a52; background: none; border: 0; border-radius: 10px; cursor: pointer; font: inherit; }
-.figure-tool-icon { font-family: "Paper Serif", serif; font-size: 21px; line-height: 1.1; }
+.figure-tool-icon { font-family: "Paper Serif", "Paper Arabic", serif; font-size: 21px; line-height: 1.1; }
 .figure-tool-label { max-width: 100%; overflow: hidden; font-size: 10.5px; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
 .figure-tool.is-active { color: #fff; background: var(--green); }
 .figure-dialog { z-index: 90; }
-.figure-dialog-input { width: 100%; height: 44px; padding: 0 12px; color: var(--ink); background: #fcfcfb; border: 1px solid #dce3dc; border-radius: 10px; font-family: "Paper Serif", serif; font-size: 18px; }
+.figure-dialog-input { width: 100%; height: 44px; padding: 0 12px; color: var(--ink); background: #fcfcfb; border: 1px solid #dce3dc; border-radius: 10px; font-family: "Paper Serif", "Paper Arabic", serif; font-size: 18px; }
 .figure-dialog-hint { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.6; }
 .figure-dialog-error { margin: 0; color: #a2402f; font-size: 12px; }
 .figure-dialog-error:empty { display: none; }
@@ -742,3 +739,50 @@ body.has-snackbar .fab { transform: translateY(-64px); }
 /* Word buttons in the shape bar (the paper font is only for symbols). */
 .figure-prop-button.figure-prop-text-button { padding: 0 14px; font-family: inherit; font-size: 14px; font-style: normal; font-weight: 600; }
 .figure-prop-button.figure-prop-text-button.is-active { color: #fff; background: var(--primary); border-color: var(--primary); }
+
+/* Section heading before a question (e.g. "قواعد اللغة العربية: ٥٠ درجة"). */
+.question-section-editor { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; padding: 6px 8px 6px 10px; color: var(--primary); background: color-mix(in srgb, var(--primary) 8%, transparent); border-radius: 12px; }
+.question-section-editor > svg { flex: none; }
+.question-section-editor input { min-width: 0; height: 34px; padding: 0 8px; color: var(--ink); font: inherit; font-weight: 700; background: var(--surface); border: 1px solid var(--outline); border-radius: 8px; }
+.question-section-editor .section-title-input { flex: 1; text-decoration: underline; text-underline-position: under; text-decoration-skip-ink: none; }
+.question-section-editor .section-marks-input { flex: none; width: 74px; font-weight: 400; }
+.section-remove-button { display: inline-grid; flex: none; place-items: center; width: 32px; height: 32px; padding: 0; color: var(--muted); background: none; border: 0; border-radius: 50%; }
+.section-remove-button:active { background: color-mix(in srgb, currentColor 12%, transparent); }
+
+/* Quran quotes: the Madinah Mushaf font (KFGQPC Uthmanic Script HAFS). */
+@font-face { font-family: "Quran Hafs"; src: url("./assets/fonts/kfgqpc-hafs.otf") format("opentype"); font-weight: 400; font-style: normal; font-display: swap; }
+.quran-verse, .paper-quran { font-weight: 400; font-style: normal; }
+.quran-verse { border-radius: 6px; cursor: default; }
+.quran-verse:focus-within, .quran-verse:hover { background: color-mix(in srgb, var(--primary) 8%, transparent); }
+.quran-text { font-family: "Quran Hafs", "Paper Arabic", serif; font-size: 1.22em; line-height: 1.95; font-weight: 400; }
+.quran-bracket { font-family: "Paper Arabic", serif; font-weight: 400; padding-inline: .08em; }
+.quran-dialog .quran-range { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.quran-dialog select { max-width: 100%; }
+.quran-preview { max-height: 38vh; overflow: auto; padding: 10px 12px; color: var(--ink); background: #fcfcfb; border: 1px solid var(--outline); border-radius: 10px; font-size: 20px; line-height: 2; text-align: justify; }
+.quran-source { margin: -2px 0 0; color: var(--muted); font-size: 11px; }
+.quran-keep { white-space: nowrap; }
+.quran-word { border-radius: 4px; cursor: pointer; }
+.quran-preview.has-part .quran-word:not(.is-chosen) { opacity: .38; }
+.quran-word.is-chosen { background: color-mix(in srgb, var(--primary) 16%, transparent); }
+.quran-word.is-first { outline: 2px solid var(--primary); outline-offset: 1px; }
+.quran-part-bar { display: flex; align-items: center; gap: 8px; margin-top: -4px; }
+.quran-part-hint { flex: 1; margin: 0; color: var(--muted); font-size: 12px; line-height: 1.5; }
+.quran-whole-button { flex: none; height: 32px; padding: 0 12px; color: var(--primary); font: inherit; font-size: 13px; font-weight: 600; background: none; border: 1px solid var(--outline-strong); border-radius: 16px; cursor: pointer; }
+
+/* Poems: a locked block in the editor (tap to edit) and the poem dialog. */
+.poem-block { display: block; margin: 4px 0; padding: 4px 6px; border-radius: 8px; cursor: pointer; }
+.poem-block:hover, .poem-block:focus-within { background: color-mix(in srgb, var(--primary) 7%, transparent); }
+.poem-dialog { width: min(560px, calc(100vw - 24px)); }
+.poem-rows { display: flex; max-height: 46vh; flex-direction: column; gap: 8px; overflow: auto; }
+.poem-row { display: grid; grid-template-columns: auto 1fr 1fr auto; align-items: center; gap: 6px; }
+.poem-row-number { min-width: 1.4em; color: var(--muted); font-weight: 600; text-align: center; }
+.poem-row input, .poem-poet-input { min-width: 0; height: 42px; padding: 0 10px; color: var(--ink); font: 400 16px "Paper Serif", "Paper Arabic", serif; background: #fcfcfb; border: 1px solid var(--outline); border-radius: 10px; }
+.poem-row-remove { display: inline-grid; place-items: center; width: 32px; height: 32px; padding: 0; color: var(--muted); background: none; border: 0; border-radius: 50%; cursor: pointer; }
+.poem-add-line { display: inline-flex; align-self: flex-start; align-items: center; gap: 6px; height: 36px; padding: 0 12px; color: var(--primary); font: inherit; font-weight: 600; background: none; border: 1px dashed var(--outline-strong); border-radius: 18px; cursor: pointer; }
+.poem-delete { margin-inline-end: auto; color: #b3261e !important; }
+@media (max-width: 480px) {
+  .poem-row { grid-template-columns: auto 1fr auto; }
+  .poem-row .poem-ajuz-input { grid-column: 2; }
+}
+.poem-block--inline { display: inline-flex; margin: 0; padding: 0 2px; vertical-align: baseline; }
+.poem-block--inline > .paper-poem--inline { margin-inline-start: .5em; }

@@ -31,7 +31,7 @@ mathjax.asyncLoad = (name) => {
   return load ? load() : Promise.reject(new Error(`No math font file ${name}`));
 };
 
-export const MATH_TEXT_FONT = "'Paper Serif', serif";
+export const MATH_TEXT_FONT = "'Paper Serif', 'Paper Arabic', serif";
 
 // What MathLive writes that plain LaTeX does not know.
 const MACROS = {
@@ -102,8 +102,17 @@ export function texToSvgHtml(source, display = false) {
 export function mathCss() {
   if (!documents) return '';
   const sheet = documents.paper.outputJax.styleSheet(documents.paper);
-  return sheet?.textContent || '';
+  return (sheet?.textContent || '') + MATH_INK_CSS;
 }
+
+// MathJax outlines every glyph (and fraction bars, radicals, big brackets)
+// with a hairline to darken them on screen. PDF viewers draw any outline at
+// least one screen pixel wide, so on a phone every formula looked bold. Only
+// fill those shapes; real strokes (\boxed, \cancel, table rules) keep theirs.
+const MATH_INK_CSS = `
+mjx-container[jax="SVG"] path[data-c], mjx-container[jax="SVG"] use[data-c],
+mjx-container[jax="SVG"] rect:not([fill="none"]):not([data-frame]) { stroke: none; }
+`;
 
 // A figure label: the SVG contents and viewBox (1000 units = 1 em, baseline at y = 0).
 export function texToSvgBox(source) {

@@ -15,3 +15,7 @@ keystore.properties
 # Phone screenshots shared while working on the app
 Screenshot_*.jpg
 Screenshot_*.png
+
+# Simplified Arabic is a Microsoft/Monotype font: kept local, not published.
+src/assets/fonts/simplified-arabic.ttf
+Simplified Arabic.ttf
